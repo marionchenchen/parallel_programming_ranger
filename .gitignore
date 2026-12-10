@@ -10,3 +10,6 @@ ranger*.tar.gz
 ranger*.tgz
 revdep/*
 .vscode
+# Covertype raw/prepared data (regenerate with data_prepare/prepare.py)
+data_prepare/data/
+build*/
