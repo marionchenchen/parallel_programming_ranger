@@ -20,6 +20,12 @@
 
 #include "utility.h"
 #include "Forest.h"
+
+//node-level function
+#ifdef RANGER_NODE_LEVEL
+#include "Run.h"
+#include <limits>
+#endif
 #include "DataChar.h"
 #include "DataDouble.h"
 #include "DataFloat.h"
@@ -80,8 +86,45 @@ void Forest::initCpp(std::string dependent_variable_name, MemoryMode memory_mode
     loadDependentVariableNamesFromFile(load_forest_filename);
   }
 
+  //node-level function
+#ifdef RANGER_NODE_LEVEL
+  auto start = node_level::Clock::now();
+  auto input = loadDataFromFile(input_file);
+  if (split_run) {
+    split_run->load = node_level::elapsed(start);
+    if (split_run->batched()) {
+      start = node_level::Clock::now();
+      const auto rows = input->getNumRows();
+      const double inbag = rows * sample_fraction;
+      if (node_level::usesResident(split_run->optimization) &&
+          rows > std::numeric_limits<unsigned>::max()) {
+        throw std::invalid_argument("Resident split preparation requires 32-bit row IDs");
+      }
+      if (inbag < 1 || inbag > std::numeric_limits<unsigned>::max()) {
+        throw std::invalid_argument("Node-level bootstrap size is out of range");
+      }
+      const double midpoint_limit = std::numeric_limits<double>::max() / 2;
+      for (size_t col = 0; col < input->getNumCols(); ++col) {
+        for (size_t row = 0; row < rows; ++row) {
+          const double value = input->get_x(row, col);
+          if (!std::isfinite(value) || std::abs(value) > midpoint_limit) {
+            throw std::invalid_argument("Node-level splitting requires finite features with safe midpoint sums");
+          }
+        }
+      }
+      split_run->validation = node_level::elapsed(start);
+    }
+  }
+#endif
+
   // Call other init function
-  init(loadDataFromFile(input_file), mtry, output_prefix, num_trees, seed, num_threads, importance_mode,
+  //node-level function
+#ifdef RANGER_NODE_LEVEL
+  init(std::move(input), mtry,
+#else
+  init(loadDataFromFile(input_file), mtry,
+#endif
+      output_prefix, num_trees, seed, num_threads, importance_mode,
       min_node_size_vector, min_bucket_vector, prediction_mode, sample_with_replacement, unordered_variable_names, memory_saving_splitting,
       splitrule, predict_all, sample_fraction_vector, alpha, minprop, poisson_tau, holdout, prediction_type, num_random_splits,
       false, max_depth, regularization_factor, regularization_usedepth, false);
@@ -299,8 +342,17 @@ void Forest::run(bool verbose, bool compute_oob_error) {
       *verbose_out << "Computing prediction error .." << std::endl;
     }
 
+    //node-level function
     if (compute_oob_error) {
+#ifdef RANGER_NODE_LEVEL
+      auto oob_started = node_level::Clock::now();
+#endif
       computePredictionError();
+#ifdef RANGER_NODE_LEVEL
+      if (split_run) {
+        split_run->oob = node_level::elapsed(oob_started);
+      }
+#endif
     }
 
     if (importance_mode == IMP_PERM_BREIMAN || importance_mode == IMP_PERM_LIAW || importance_mode == IMP_PERM_RAW
@@ -443,6 +495,10 @@ void Forest::saveToFile() {
 // #nocov end
 
 void Forest::grow() {
+  //node-level function
+#ifdef RANGER_NODE_LEVEL
+  const auto init_started = node_level::Clock::now();
+#endif
 
   // Create thread ranges
   equalSplit(thread_ranges, 0, num_trees - 1, num_threads);
@@ -485,6 +541,35 @@ void Forest::grow() {
   // Init variable importance
   variable_importance.resize(num_independent_variables, 0);
 
+  //node-level function
+#ifdef RANGER_NODE_LEVEL
+  auto grow_started = node_level::Clock::now();
+  if (split_run) {
+    split_run->tree_init = node_level::elapsed(init_started);
+    if (!split_run->profile.empty()) {
+      split_run->trees.resize(num_trees);
+    }
+    if (split_run->batched()) {
+      split_run->initialize(verbose_out ? *verbose_out : std::clog);
+      grow_started = node_level::Clock::now();
+      for (size_t i = 0; i < num_trees; ++i) {
+        split_run->tree = i;
+        const auto start = node_level::Clock::now();
+        trees[i]->grow(&variable_importance, split_run);
+        if (!split_run->trees.empty()) {
+          split_run->trees[i] = {node_level::elapsed(start), trees[i]->getSplitVarIDs().size()};
+        }
+      }
+      split_run->grow = node_level::elapsed(grow_started);
+      const auto cleanup_started = node_level::Clock::now();
+      split_run->backend->release();
+      split_run->backend.reset();
+      split_run->cleanup = node_level::elapsed(cleanup_started);
+      return;
+    }
+  }
+#endif
+
   // Grow trees in multiple threads
   progress = 0;
 #ifdef R_BUILD
@@ -525,6 +610,13 @@ void Forest::grow() {
     }
     variable_importance_threads.clear();
   }
+
+  //node-level function
+#ifdef RANGER_NODE_LEVEL
+  if (split_run) {
+    split_run->grow = node_level::elapsed(grow_started);
+  }
+#endif
 
   // Divide importance by number of trees
   if (importance_mode == IMP_GINI || importance_mode == IMP_GINI_CORRECTED) {
@@ -692,7 +784,17 @@ void Forest::computePermutationImportance() {
 void Forest::growTreesInThread(uint thread_idx, std::vector<double>* variable_importance) {
   if (thread_ranges.size() > thread_idx + 1) {
     for (size_t i = thread_ranges[thread_idx]; i < thread_ranges[thread_idx + 1]; ++i) {
-      trees[i]->grow(variable_importance);
+      //node-level function
+#ifdef RANGER_NODE_LEVEL
+      if (split_run && !split_run->trees.empty()) {
+        const auto start = node_level::Clock::now();
+        trees[i]->grow(variable_importance);
+        split_run->trees[i] = {node_level::elapsed(start), trees[i]->getSplitVarIDs().size()};
+      } else
+#endif
+      {
+        trees[i]->grow(variable_importance);
+      }
 
       // Check for user interrupt
 #ifdef R_BUILD
@@ -864,7 +966,13 @@ std::unique_ptr<Data> Forest::loadDataFromFile(const std::string& data_path) {
 
   if (verbose_out)
     *verbose_out << "Loading input file: " << data_path << "." << std::endl;
+  //node-level function
+#ifdef RANGER_NODE_LEVEL
+  bool found_rounding_error = result->loadFromFile(data_path, dependent_variable_names,
+      split_run && split_run->batched());
+#else
   bool found_rounding_error = result->loadFromFile(data_path, dependent_variable_names);
+#endif
   if (found_rounding_error && verbose_out) {
     *verbose_out << "Warning: Rounding or Integer overflow occurred. Use FLOAT or DOUBLE precision to avoid this."
         << std::endl;

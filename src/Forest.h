@@ -66,6 +66,11 @@ public:
       bool node_stats);
   virtual void initInternal() = 0;
 
+  //node-level function
+#ifdef RANGER_NODE_LEVEL
+  void setSplitRun(node_level::Run& run) { split_run = &run; }
+#endif
+
   // Grow or predict
   void run(bool verbose, bool compute_oob_error);
 
@@ -171,6 +176,11 @@ public:
   }
 
 protected:
+  //node-level function
+#ifdef RANGER_NODE_LEVEL
+  node_level::Run* split_run = nullptr;
+#endif
+
   void grow();
   virtual void growInternal() = 0;
 

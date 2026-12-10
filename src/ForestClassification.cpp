@@ -22,6 +22,11 @@
 #include "TreeClassification.h"
 #include "Data.h"
 
+//node-level function
+#ifdef RANGER_NODE_LEVEL
+#include "Run.h"
+#endif
+
 namespace ranger {
 
 void ForestClassification::loadForest(size_t num_trees,
@@ -95,6 +100,24 @@ void ForestClassification::initInternal() {
 
   // Set class weights all to 1
   class_weights = std::vector<double>(class_values.size(), 1.0);
+
+  //node-level function
+#ifdef RANGER_NODE_LEVEL
+  if (split_run && split_run->batched()) {
+    if (class_values.size() > 1024) {
+      throw std::invalid_argument("Node-level classification supports at most 1024 classes");
+    }
+    if (split_run->indexed) {
+      const auto start = node_level::Clock::now();
+      data->sort();
+      split_run->index_build = node_level::elapsed(start);
+      split_run->indexed_data = data.get();
+      split_run->labels = &response_classIDs;
+    }
+    // Packed searches sort their node spans and need no native split index.
+    return;
+  }
+#endif
 
   // Sort data if memory saving mode
   if (!memory_saving_splitting) {

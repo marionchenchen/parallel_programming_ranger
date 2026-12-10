@@ -43,11 +43,13 @@ public:
 
   void addSnpData(unsigned char* snp_data, size_t num_cols_snp);
 
-  bool loadFromFile(std::string filename, std::vector<std::string>& dependent_variable_names);
+  //node-level function
+  bool loadFromFile(std::string filename, std::vector<std::string>& dependent_variable_names,
+      bool strict_numeric = false);
   bool loadFromFileWhitespace(std::ifstream& input_file, std::string header_line,
-      std::vector<std::string>& dependent_variable_names);
+      std::vector<std::string>& dependent_variable_names, bool strict_numeric = false);
   bool loadFromFileOther(std::ifstream& input_file, std::string header_line,
-      std::vector<std::string>& dependent_variable_names, char separator);
+      std::vector<std::string>& dependent_variable_names, char separator, bool strict_numeric = false);
 
   void getAllValues(std::vector<double>& all_values, std::vector<size_t>& sampleIDs, size_t varID, size_t start,
       size_t end) const;

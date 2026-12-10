@@ -74,7 +74,53 @@ void TreeClassification::appendToFileInternal(std::ofstream& file) { // #nocov s
   // Empty on purpose
 } // #nocov end
 
-bool TreeClassification::splitNodeInternal(size_t nodeID, std::vector<size_t>& possible_split_varIDs) {
+//node-level function
+double TreeClassification::estimateCounts(const unsigned* counts) {
+  std::vector<double> class_count(class_values->size(), 0.0);
+  bool empty = true;
+  for (size_t value = 0; value < class_count.size(); ++value) {
+    const double weight = (*class_weights)[value];
+    if (weight == 1.0) {
+      class_count[value] = counts[value];
+    } else {
+      for (unsigned i = 0; i < counts[value]; ++i) class_count[value] += weight;
+    }
+    empty = empty && counts[value] == 0;
+  }
+  if (empty) {
+    throw std::runtime_error("Error: Empty node.");
+  }
+  return (*class_values)[mostFrequentClass(class_count, random_number_generator)];
+}
+
+//node-level function
+bool TreeClassification::stopBeforeSearchCounts(size_t nodeID, const unsigned* counts) {
+  const size_t num_samples_node = end_pos[nodeID] - start_pos[nodeID];
+  if (save_node_stats) {
+    num_samples_nodes[nodeID] = num_samples_node;
+    node_predictions[nodeID] = estimateCounts(counts);
+  }
+  if ((min_node_size->size() == 1 && num_samples_node <= (*min_node_size)[0]) ||
+      (nodeID >= last_left_nodeID && max_depth > 0 && depth >= max_depth)) {
+    split_values[nodeID] = estimateCounts(counts);
+    return true;
+  }
+  size_t present = 0, only = 0;
+  for (size_t value = 0; value < class_values->size(); ++value) {
+    if (counts[value]) {
+      ++present;
+      only = value;
+    }
+  }
+  if (present == 1) {
+    split_values[nodeID] = (*class_values)[only];
+    return true;
+  }
+  return false;
+}
+
+//node-level function
+bool TreeClassification::stopBeforeSearch(size_t nodeID) {
 
   size_t num_samples_node = end_pos[nodeID] - start_pos[nodeID];
   
@@ -104,6 +150,16 @@ bool TreeClassification::splitNodeInternal(size_t nodeID, std::vector<size_t>& p
   }
   if (pure) {
     split_values[nodeID] = pure_value;
+    return true;
+  }
+
+  //node-level function
+  return false;
+}
+
+//node-level function
+bool TreeClassification::splitNodeInternal(size_t nodeID, std::vector<size_t>& possible_split_varIDs) {
+  if (stopBeforeSearch(nodeID)) {
     return true;
   }
 

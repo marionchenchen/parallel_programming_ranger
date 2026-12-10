@@ -42,7 +42,9 @@ void Data::addSnpData(unsigned char* snp_data, size_t num_cols_snp) {
 // #nocov end
 
 // #nocov start
-bool Data::loadFromFile(std::string filename, std::vector<std::string>& dependent_variable_names) {
+//node-level function
+bool Data::loadFromFile(std::string filename, std::vector<std::string>& dependent_variable_names,
+    bool strict_numeric) {
 
   bool result;
 
@@ -59,6 +61,10 @@ bool Data::loadFromFile(std::string filename, std::vector<std::string>& dependen
   while (getline(input_file, line)) {
     ++line_count;
   }
+  //node-level function
+  if (strict_numeric && line_count < 2) {
+    throw std::invalid_argument("Node-level splitting requires a header and numeric data rows");
+  }
   num_rows = line_count - 1;
   input_file.close();
   input_file.open(filename);
@@ -67,13 +73,19 @@ bool Data::loadFromFile(std::string filename, std::vector<std::string>& dependen
   std::string header_line;
   getline(input_file, header_line);
 
+  //node-level function
+  if (strict_numeric && !header_line.empty() && header_line.back() == '\r') {
+    header_line.pop_back();
+  }
+
+  //node-level function
   // Find out if comma, semicolon or whitespace separated and call appropriate method
   if (header_line.find(',') != std::string::npos) {
-    result = loadFromFileOther(input_file, header_line, dependent_variable_names, ',');
+    result = loadFromFileOther(input_file, header_line, dependent_variable_names, ',', strict_numeric);
   } else if (header_line.find(';') != std::string::npos) {
-    result = loadFromFileOther(input_file, header_line, dependent_variable_names, ';');
+    result = loadFromFileOther(input_file, header_line, dependent_variable_names, ';', strict_numeric);
   } else {
-    result = loadFromFileWhitespace(input_file, header_line, dependent_variable_names);
+    result = loadFromFileWhitespace(input_file, header_line, dependent_variable_names, strict_numeric);
   }
 
   externalData = false;
@@ -81,8 +93,21 @@ bool Data::loadFromFile(std::string filename, std::vector<std::string>& dependen
   return result;
 }
 
+//node-level function
+static void readStrictNumericField(const std::string& field, double& value, size_t row) {
+  std::stringstream stream(field);
+  value = 0;
+  if (readFromStream(stream, value) && std::isfinite(value) &&
+      (stream.eof() || (stream >> std::ws).eof())) {
+    return;
+  }
+  throw std::invalid_argument("Node-level splitting requires numeric values without missing fields (line " +
+      std::to_string(row + 2) + ")");
+}
+
+//node-level function
 bool Data::loadFromFileWhitespace(std::ifstream& input_file, std::string header_line,
-    std::vector<std::string>& dependent_variable_names) {
+    std::vector<std::string>& dependent_variable_names, bool strict_numeric) {
 
   size_t num_dependent_variables = dependent_variable_names.size();
   std::vector<size_t> dependent_varIDs;
@@ -109,6 +134,11 @@ bool Data::loadFromFileWhitespace(std::ifstream& input_file, std::string header_
   num_cols = variable_names.size();
   num_cols_no_snp = num_cols;
 
+  //node-level function
+  if (strict_numeric && col != num_cols + num_dependent_variables) {
+    throw std::invalid_argument("Node-level input must contain the response column exactly once");
+  }
+
   // Read body
   reserveMemory(num_dependent_variables);
   bool error = false;
@@ -118,7 +148,22 @@ bool Data::loadFromFileWhitespace(std::ifstream& input_file, std::string header_
     double token;
     std::stringstream line_stream(line);
     size_t column = 0;
-    while (readFromStream(line_stream, token)) {
+    //node-level function
+    const auto read_token = [&] {
+      if (!strict_numeric) {
+        return static_cast<bool>(readFromStream(line_stream, token));
+      }
+      std::string field;
+      if (!(line_stream >> field)) {
+        return false;
+      }
+      readStrictNumericField(field, token, row);
+      if (column >= col) {
+        throw std::invalid_argument("Too many input fields at line " + std::to_string(row + 2));
+      }
+      return true;
+    };
+    while (read_token()) {
       size_t column_x = column;
       bool is_dependent_var = false;
       for (size_t i = 0; i < dependent_varIDs.size(); ++i) {
@@ -149,8 +194,9 @@ bool Data::loadFromFileWhitespace(std::ifstream& input_file, std::string header_
   return error;
 }
 
+//node-level function
 bool Data::loadFromFileOther(std::ifstream& input_file, std::string header_line,
-    std::vector<std::string>& dependent_variable_names, char separator) {
+    std::vector<std::string>& dependent_variable_names, char separator, bool strict_numeric) {
 
   size_t num_dependent_variables = dependent_variable_names.size();
   std::vector<size_t> dependent_varIDs;
@@ -177,6 +223,11 @@ bool Data::loadFromFileOther(std::ifstream& input_file, std::string header_line,
   num_cols = variable_names.size();
   num_cols_no_snp = num_cols;
 
+  //node-level function
+  if (strict_numeric && col != num_cols + num_dependent_variables) {
+    throw std::invalid_argument("Node-level input must contain the response column exactly once");
+  }
+
   // Read body
   reserveMemory(num_dependent_variables);
   bool error = false;
@@ -188,8 +239,16 @@ bool Data::loadFromFileOther(std::ifstream& input_file, std::string header_line,
     std::stringstream line_stream(line);
     size_t column = 0;
     while (getline(line_stream, token_string, separator)) {
-      std::stringstream token_stream(token_string);
-      readFromStream(token_stream, token);
+      //node-level function
+      if (strict_numeric) {
+        if (column >= col) {
+          throw std::invalid_argument("Too many input fields at line " + std::to_string(row + 2));
+        }
+        readStrictNumericField(token_string, token, row);
+      } else {
+        std::stringstream token_stream(token_string);
+        readFromStream(token_stream, token);
+      }
 
       size_t column_x = column;
       bool is_dependent_var = false;
@@ -206,6 +265,10 @@ bool Data::loadFromFileOther(std::ifstream& input_file, std::string header_line,
         set_x(column_x, row, token, error);
       }
       ++column;
+    }
+    //node-level function
+    if (strict_numeric && (column != col || (!line.empty() && line.back() == separator))) {
+      throw std::invalid_argument("Unexpected number of input fields at line " + std::to_string(row + 2));
     }
     ++row;
   }

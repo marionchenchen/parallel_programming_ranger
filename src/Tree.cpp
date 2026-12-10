@@ -14,6 +14,11 @@
 #include "Tree.h"
 #include "utility.h"
 
+//node-level function
+#ifdef RANGER_NODE_LEVEL
+#include "Run.h"
+#endif
+
 namespace ranger {
 
 Tree::Tree() :
@@ -91,9 +96,20 @@ void Tree::init(const Data* data, uint mtry, size_t num_samples, uint seed, std:
   }
 }
 
+//node-level function
+#ifdef RANGER_NODE_LEVEL
+void Tree::grow(std::vector<double>* variable_importance, node_level::Run* run) {
+#else
 void Tree::grow(std::vector<double>* variable_importance) {
-  // Allocate memory for tree growing
-  allocateMemory();
+#endif
+  //node-level function
+#ifdef RANGER_NODE_LEVEL
+  if (!run || !run->batched())
+#endif
+  {
+    // Allocate native search counters.
+    allocateMemory();
+  }
   
   this->variable_importance = variable_importance;
 
@@ -124,6 +140,24 @@ void Tree::grow(std::vector<double>* variable_importance) {
   start_pos[0] = 0;
   end_pos[0] = sampleIDs.size();
 
+  //node-level function
+#ifdef RANGER_NODE_LEVEL
+  if (run && run->batched()) {
+    growBatchedNodes(*run);
+  } else
+#endif
+  {
+    growNativeNodes();
+  }
+
+  // Delete sampleID vector to save memory
+  sampleIDs.clear();
+  sampleIDs.shrink_to_fit();
+  cleanUpInternal();
+}
+
+//node-level function
+void Tree::growNativeNodes() {
   // While not all nodes terminal, split next node
   size_t num_open_nodes = 1;
   size_t i = 0;
@@ -145,11 +179,14 @@ void Tree::grow(std::vector<double>* variable_importance) {
     ++i;
   }
 
-  // Delete sampleID vector to save memory
-  sampleIDs.clear();
-  sampleIDs.shrink_to_fit();
-  cleanUpInternal();
 }
+
+//node-level function
+#ifdef RANGER_NODE_LEVEL
+void Tree::growBatchedNodes(node_level::Run&) {
+  throw std::logic_error("Node-level batching requires a classification tree");
+}
+#endif
 
 void Tree::predict(const Data* prediction_data, bool oob_prediction) {
   
@@ -329,7 +366,7 @@ bool Tree::splitNode(size_t nodeID) {
   std::vector<size_t> possible_split_varIDs;
   createPossibleSplitVarSubset(possible_split_varIDs);
 
-  bool any_na = data->hasNA();
+  //node-level function
   nan_go_right = false;
   
   // Call subclass method, sets split_varIDs and split_values
@@ -339,6 +376,32 @@ bool Tree::splitNode(size_t nodeID) {
     return true;
   }
 
+  //node-level function
+  return applySplit(nodeID);
+}
+
+//node-level function
+// Create the children of an ordered split whose left size is already known; samples are not moved.
+bool Tree::applySplitCounted(size_t nodeID, size_t left_count) {
+  split_varIDs[nodeID] = data->getUnpermutedVarID(split_varIDs[nodeID]);
+
+  size_t left_child_nodeID = split_varIDs.size();
+  child_nodeIDs[0][nodeID] = left_child_nodeID;
+  createEmptyNode();
+  size_t right_child_nodeID = split_varIDs.size();
+  child_nodeIDs[1][nodeID] = right_child_nodeID;
+  createEmptyNode();
+
+  start_pos[left_child_nodeID] = start_pos[nodeID];
+  start_pos[right_child_nodeID] = start_pos[nodeID] + left_count;
+  end_pos[left_child_nodeID] = start_pos[right_child_nodeID];
+  end_pos[right_child_nodeID] = end_pos[nodeID];
+  return false;
+}
+
+//node-level function
+bool Tree::applySplit(size_t nodeID) {
+  const bool any_na = data->hasNA();
   size_t split_varID = split_varIDs[nodeID];
   double split_value = split_values[nodeID];
 

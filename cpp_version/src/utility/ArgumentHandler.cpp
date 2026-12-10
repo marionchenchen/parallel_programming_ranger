@@ -77,6 +77,12 @@ int ArgumentHandler::processArguments() {
       { "treetype",             required_argument,  0, 'y'},
       { "seed",                 required_argument,  0, 'z'},
 
+      //node-level function
+      { "split-backend", required_argument, 0, 1000 },
+      { "split-profile", required_argument, 0, 1001 },
+      { "split-prepare", required_argument, 0, 1002 },
+      { "split-profile-cardinality", no_argument, 0, 1003 },
+      { "split-partition", required_argument, 0, 1004 },
       { 0, 0, 0, 0}
     };
 
@@ -90,6 +96,23 @@ int ArgumentHandler::processArguments() {
     }
 
     switch (c) {
+
+    //node-level function
+    case 1000:
+      split_backend = optarg;
+      break;
+    case 1001:
+      split_profile = optarg;
+      break;
+    case 1002:
+      split_prepare = optarg;
+      break;
+    case 1003:
+      split_profile_cardinality = true;
+      break;
+    case 1004:
+      split_partition = optarg;
+      break;
 
     // upper case options
     case 'A':
@@ -706,6 +729,12 @@ void ArgumentHandler::displayHelp() {
       << "--regcoef r1,r2,..            Comma separated list of regularization coefficients (one for all variables or one for each variable)."
       << std::endl;
   std::cout << "    " << "--usedepth                    Use node depth for regularization." << std::endl;
+  //node-level function
+  std::cout << "    --split-backend MODE          native, batch-cpu, node-v2, verify (default native)." << std::endl;
+  std::cout << "    --split-partition WHERE      host (default) or device: keep samples on the GPU and partition them there (gpusort modes)." << std::endl;
+  std::cout << "    --split-prepare MODE          sort, indexed, compressed, fused, ranked, resident, gpusort, or gpusort-chunked." << std::endl;
+  std::cout << "    --split-profile-cardinality    Group fallback sort time by node size and feature cardinality." << std::endl;
+  std::cout << "    --split-profile PREFIX        Write timing CSVs (requires --nthreads 1)." << std::endl;
   std::cout << "    " << "--skipoob                     Skip computation of OOB error." << std::endl;
   std::cout << "    " << "--nthreads N                  Set number of parallel threads to N." << std::endl;
   std::cout << "    " << "                              (Default: Number of CPUs available)" << std::endl;

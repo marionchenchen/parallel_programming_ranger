@@ -49,6 +49,17 @@ public:
   }
 
 private:
+  //node-level function
+  bool stopBeforeSearch(size_t nodeID);
+  // Count-based variants for device partition, where host samples are not kept current.
+  bool stopBeforeSearchCounts(size_t nodeID, const unsigned* counts);
+  double estimateCounts(const unsigned* counts);
+#ifdef RANGER_NODE_LEVEL
+  void growDeviceNodes(node_level::Run& run);
+#endif
+#ifdef RANGER_NODE_LEVEL
+  void growBatchedNodes(node_level::Run& run) override;
+#endif
   bool splitNodeInternal(size_t nodeID, std::vector<size_t>& possible_split_varIDs) override;
   void createEmptyNodeInternal() override;
 

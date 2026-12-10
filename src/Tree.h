@@ -22,6 +22,11 @@
 
 namespace ranger {
 
+//node-level function
+#ifdef RANGER_NODE_LEVEL
+namespace node_level { struct Run; }
+#endif
+
 class Tree {
 public:
   Tree();
@@ -45,7 +50,12 @@ public:
 
   virtual void allocateMemory() = 0;
 
+  //node-level function
+#ifdef RANGER_NODE_LEVEL
+  void grow(std::vector<double>* variable_importance, node_level::Run* run = nullptr);
+#else
   void grow(std::vector<double>* variable_importance);
+#endif
 
   void predict(const Data* prediction_data, bool oob_prediction);
 
@@ -89,6 +99,13 @@ public:
 protected:
   void createPossibleSplitVarSubset(std::vector<size_t>& result);
 
+  //node-level function
+  void growNativeNodes();
+  bool applySplit(size_t nodeID);
+  bool applySplitCounted(size_t nodeID, size_t left_count);
+#ifdef RANGER_NODE_LEVEL
+  virtual void growBatchedNodes(node_level::Run& run);
+#endif
   bool splitNode(size_t nodeID);
   virtual bool splitNodeInternal(size_t nodeID, std::vector<size_t>& possible_split_varIDs) = 0;
 

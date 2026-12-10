@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.5)
-project(ranger)
+project(ranger LANGUAGES C CXX)
 include (GNUInstallDirs)
 
 ## ======================================================================================##
@@ -61,10 +61,41 @@ if (MSVC)
   target_include_directories(ranger PRIVATE src/getopt)
 endif ()
 target_link_libraries(ranger Threads::Threads)
+
+# Node-level backends are opt-in at runtime. The scalar build needs no CUDA.
+option(RANGER_NODE_LEVEL_CUDA "Build the node-level V2 CUDA backend" OFF)
+target_sources(ranger PRIVATE node_level/CpuSplit.cpp node_level/PrepareBatch.cpp
+  node_level/RangerBatch.cpp node_level/Run.cpp)
+target_include_directories(ranger PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/node_level")
+target_compile_definitions(ranger PUBLIC RANGER_NODE_LEVEL)
+if(RANGER_NODE_LEVEL_CUDA)
+  if(NOT CMAKE_CUDA_ARCHITECTURES)
+    message(FATAL_ERROR "Set CMAKE_CUDA_ARCHITECTURES to an architecture supported by your GPU and nvcc")
+  endif()
+  if(POLICY CMP0104)
+    cmake_policy(SET CMP0104 NEW)
+  endif()
+  enable_language(CUDA)
+  target_sources(ranger PRIVATE node_level/CudaWorkspace.cu node_level/SplitKernel.cu)
+  target_compile_definitions(ranger PUBLIC RANGER_NODE_LEVEL_CUDA)
+  target_compile_options(ranger PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:--fmad=false>)
+  set_target_properties(ranger PROPERTIES CUDA_STANDARD 14 CUDA_STANDARD_REQUIRED ON)
+  if(CMAKE_VERSION VERSION_LESS 3.18)
+    if(NOT CMAKE_CUDA_ARCHITECTURES MATCHES "^[0-9]+$")
+      message(FATAL_ERROR "CMake older than 3.18 requires one numeric CUDA architecture")
+    endif()
+    set(arch "${CMAKE_CUDA_ARCHITECTURES}")
+    target_compile_options(ranger PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:-gencode=arch=compute_${arch},code=sm_${arch}>)
+  else()
+    set_property(TARGET ranger PROPERTY CUDA_ARCHITECTURES "${CMAKE_CUDA_ARCHITECTURES}")
+  endif()
+endif()
+
 install(TARGETS ranger RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
                        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
                        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
 file(GLOB_RECURSE HEADERS src/*.h)
+list(APPEND HEADERS node_level/Run.h node_level/SplitBackend.h)
 install (FILES ${HEADERS} DESTINATION include/ranger)
 
 ## ======================================================================================##
@@ -79,4 +110,12 @@ install(TARGETS ranger-cli DESTINATION ${CMAKE_INSTALL_BINDIR})
 ## Test
 ## ======================================================================================##
 enable_testing()
-add_test(NAME help COMMAND ranger --help)
+add_test(NAME help COMMAND ranger-cli --help)
+add_executable(ranger-split-test node_level/SplitTest.cpp)
+target_link_libraries(ranger-split-test PRIVATE ranger)
+add_test(NAME packed_split_cpu COMMAND ranger-split-test)
+
+if(RANGER_NODE_LEVEL_CUDA)
+  add_executable(ranger-split-workload node_level/Workload.cpp)
+  target_link_libraries(ranger-split-workload PRIVATE ranger)
+endif()

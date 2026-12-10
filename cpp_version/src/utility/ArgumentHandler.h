@@ -87,6 +87,13 @@ public:
   std::vector<double> regcoef;
   bool usedepth;
 
+  //node-level function
+  std::string split_backend = "native";
+  std::string split_profile;
+  std::string split_prepare = "sort";
+  bool split_profile_cardinality = false;
+  std::string split_partition = "host";
+
 private:
   // Display messages
   void displayHelp();
