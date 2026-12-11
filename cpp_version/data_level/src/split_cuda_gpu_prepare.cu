@@ -1,4 +1,5 @@
 #include "pp/gpu_prepared_split.hpp"
+#include "pp/gpu_rank_prepare.cuh"
 #include <cuda_runtime.h>
 #include <thrust/device_vector.h>
 #include <thrust/host_vector.h>
@@ -159,25 +160,6 @@ __global__ void scan_score_splits(const Index* keys, const double* dictionary, c
   }
   if (!t) winners[blockIdx.x] = local[0];
 }
-__global__ void sequence_ids(Index* ids, Index n) {
-  const std::size_t i = std::size_t(blockIdx.x) * blockDim.x + threadIdx.x;
-  if (i < n) ids[i] = i;
-}
-__global__ void mark_runs(const double* values, Index* flags, Index n) {
-  const std::size_t i = std::size_t(blockIdx.x) * blockDim.x + threadIdx.x;
-  if (i < n) flags[i] = (i == 0 || values[i] != values[i - 1]);
-}
-__global__ void encode_ranks(const double* values, const Index* order, const Index* flags,
-                              const Index* prefix, Index* ranks, double* dictionary,
-                              Index* unique, Index n) {
-  const std::size_t i = std::size_t(blockIdx.x) * blockDim.x + threadIdx.x;
-  if (i < n) {
-    const Index rank = prefix[i] - 1;
-    ranks[order[i]] = rank;
-    if (flags[i]) dictionary[rank] = values[i];
-    if (i + 1 == n) *unique = prefix[i];
-  }
-}
 __global__ void validate_ids(const Index* ids, Index n, std::size_t rows, Index* error) {
   const std::size_t i = std::size_t(blockIdx.x) * blockDim.x + threadIdx.x;
   if (i < n && ids[i] >= rows) atomicExch(error, 1U);
@@ -263,37 +245,7 @@ struct GpuPreparedSplitter::Impl {
     check(cudaDeviceSynchronize());
     time.upload_ms = elapsed(start);
     start = Clock::now();
-    dictionary_offsets.resize(cols); rank_bits.resize(cols);
-    thrust::device_vector<double> sorted_values(rows);
-    thrust::device_vector<Index> initial_ids(rows), sorted_ids(rows), flags(rows), prefix(rows), unique_counts(cols);
-    std::size_t sort_size = 0, scan_size = 0;
-    check(cub::DeviceRadixSort::SortPairs(nullptr, sort_size, ptr(dictionary), ptr(sorted_values),
-      ptr(initial_ids), ptr(sorted_ids), static_cast<Index>(rows)));
-    check(cub::DeviceScan::InclusiveSum(nullptr, scan_size, ptr(flags), ptr(prefix), static_cast<int>(rows)));
-    thrust::device_vector<unsigned char> scratch(std::max(sort_size, scan_size));
-    const unsigned blocks = (rows + block_size - 1) / block_size;
-    for (std::size_t f = 0; f < cols; ++f) {
-      dictionary_offsets[f] = f * rows;
-      sequence_ids<<<blocks, block_size>>>(ptr(initial_ids), rows);
-      check(cudaGetLastError());
-      std::size_t bytes = scratch.size();
-      check(cub::DeviceRadixSort::SortPairs(ptr(scratch), bytes, ptr(dictionary) + f * rows,
-        ptr(sorted_values), ptr(initial_ids), ptr(sorted_ids), static_cast<Index>(rows)));
-      mark_runs<<<blocks, block_size>>>(ptr(sorted_values), ptr(flags), rows);
-      check(cudaGetLastError());
-      bytes = scratch.size();
-      check(cub::DeviceScan::InclusiveSum(ptr(scratch), bytes, ptr(flags), ptr(prefix), static_cast<int>(rows)));
-      encode_ranks<<<blocks, block_size>>>(ptr(sorted_values), ptr(sorted_ids), ptr(flags), ptr(prefix),
-        ptr(ranks) + f * rows, ptr(dictionary) + f * rows, ptr(unique_counts) + f, rows);
-      check(cudaGetLastError());
-    }
-    thrust::host_vector<Index> unique = unique_counts;
-    for (std::size_t f = 0; f < cols; ++f) {
-      int bits = 1;
-      for (Index high = unique[f] - 1; high >>= 1;) ++bits;
-      rank_bits[f] = bits;
-    }
-    check(cudaDeviceSynchronize());
+    detail::prepare_ranks_on_gpu(rows, cols, dictionary, ranks, dictionary_offsets, rank_bits);
     time.rank_prepare_ms = elapsed(start);
   }
   void validate(const DeviceNode& node, const std::vector<Index>& features, Index min_leaf) const {

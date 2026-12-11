@@ -4,7 +4,7 @@
   "prior_threshold_runs": 30,
   "ranger_runs": 1,
   "model_sha256": "ce576058f26c6ae51042134189a05ccb0cdd1e6bdec47aee09944e10502d1919",
-  "threshold_runs": 90,
+  "threshold_runs": 135,
   "ranger_grow_seconds": 122.031919027,
   "best": {
     "original_data_level": {
@@ -61,6 +61,36 @@
       "method": "cudatree_data_level_device",
       "threshold": 5000,
       "seconds": 43.9759857095778,
+      "timing_scope": "fit including initialization/upload",
+      "cuda_split_calls": "",
+      "ranger_split_calls": "",
+      "gpu_trees": 100,
+      "cpu_trees": 0
+    },
+    "original_data_level_gpu_prep": {
+      "method": "original_data_level_gpu_prep",
+      "threshold": 30000,
+      "seconds": 74.09881268400001,
+      "timing_scope": "Forest::grow",
+      "cuda_split_calls": 4632,
+      "ranger_split_calls": 1261580,
+      "gpu_trees": "",
+      "cpu_trees": ""
+    },
+    "four_optimizations_gpu_prep": {
+      "method": "four_optimizations_gpu_prep",
+      "threshold": 5000,
+      "seconds": 62.940869069,
+      "timing_scope": "Forest::grow",
+      "cuda_split_calls": 22764,
+      "ranger_split_calls": 1243448,
+      "gpu_trees": "",
+      "cpu_trees": ""
+    },
+    "cudatree_data_level_gpu_prep": {
+      "method": "cudatree_data_level_gpu_prep",
+      "threshold": 5000,
+      "seconds": 44.770306169986725,
       "timing_scope": "fit including initialization/upload",
       "cuda_split_calls": "",
       "ranger_split_calls": "",

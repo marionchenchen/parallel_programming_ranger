@@ -147,6 +147,16 @@ python experiments/data_level/threshold/compare_formula_threshold.py \
 
 替代版由 CudaTree 處理抽樣、候選特徵、節點分割與 GPU BFS，只在門檻以上用四項優化 splitter 取代 GPU DFS 的 Gini 搜尋。新舊 DFS 可能選到不同 split，後續節點與搜尋次數也可能不同。完整 `fit` 包含初始化、必要的資料傳輸與計時開銷。圖中另有前一輪保留重複樣本的 CudaTree 和原有三組 ranger 量測。
 
+GPU 準備版本沿用相同門檻與硬體。ranger 使用放回 bootstrap 並保留重複樣本，CudaTree 替換版沿用同一份去重抽樣清單。兩張圖以粗虛線和空心標記標示三種 GPU 準備路徑。
+
+- **CudaTree + 四項優化，GPU 準備**。用 GPU 建立全資料的精確特徵 ranks，並以既有 GPU 節點與候選特徵緩衝區直接呼叫四項優化 DFS splitter。
+- **ranger + 原始 data-level，GPU 準備**。保留原始 double 特徵值的 split 演算法，GPU 分配仍可能走 GPU 的子節點，後續搜尋重用留在 GPU 的樣本 ID。
+- **ranger + 四項優化，GPU 準備**。在 GPU 準備的子節點索引之外，也將四項優化所用的全資料精確特徵 ranks 移到 GPU 建立。
+
+兩條 ranger 曲線使用 `Forest::grow`，包含建樹中的 GPU 節點準備。資料載入、初始上傳及全資料 rank 準備在建樹計時之前。CudaTree 的 `fit` 則含這些初始化階段。
+
+在 ranger 四項優化的 15 個門檻中，全資料 rank 準備的中位數由 CPU **661.00 毫秒**降到 GPU **22.87 毫秒**。這兩筆數值皆從各次量測的 `rank_prepare_ms` 取得，初始上傳另計。
+
 | 門檻 | 原始 data-level grow（秒） | 四項優化 grow（秒） | CudaTree fit（保留重複） | 原版 CudaTree fit（去重） | data level 替代 fit（CPU 介接） | data level 替代 fit（GPU 直連） |
 |---:|---:|---:|---:|---:|---:|---:|
 | 5k | 93.55 | 68.35 | 42.32 | 46.56 | 50.71 | 43.98 |
@@ -167,11 +177,27 @@ python experiments/data_level/threshold/compare_formula_threshold.py \
 
 [實測 CSV](summaries/covertype-same-machine/comparison.csv) · [替換實驗設定](summaries/covertype-same-machine/dfs_replacement_manifest.json) · [GPU 直連量測設定](summaries/covertype-same-machine/dfs_device_manifest.json) · [驗證摘要](summaries/covertype-same-machine/final_verification.json) · [重跑指令](#cudatree-gpu-only-sweep)
 
+<!-- GPU PREPARATION RESULTS -->
+
+GPU 準備的三個版本各完成 15 組量測，共 **45 組**。
+
+| GPU 準備版本（5k） | 完整訓練／建樹（秒） | 門檻以上 split（秒） |
+|---|---:|---:|
+| CudaTree + 四項優化 | 44.77 | 5.89 |
+| ranger + 原始 data-level | 87.20 | 36.19 |
+| ranger + 四項優化 | 62.94 | 11.69 |
+
+[GPU 準備量測設定（ranger）](summaries/covertype-same-machine/ranger_gpu_prep_manifest.json) · [GPU 準備量測設定（CudaTree）](summaries/covertype-same-machine/cudatree_gpu_prep_manifest.json)
+
+<!-- END GPU PREPARATION RESULTS -->
+
 #### 只計算門檻以上的 split 搜尋
 
 ![Covertype 門檻以上的 split 搜尋耗時，含 data level 替代的 CudaTree](figures/experiments/covertype-gpu-only/gpu_split_times.png)
 
 每個點累計 100 棵樹中 `node_samples > threshold` 的 split 搜尋 wall time。替代版的計時包含從 CudaTree 取出樣本 ID、四項優化 split 搜尋，以及將結果轉成 CudaTree 需要的左右子節點 impurity。GPU 直連版直接讀取節點 ID 與候選特徵的 GPU 緩衝區，在 GPU 算出兩側 impurity，再回傳切分摘要。各 CudaTree 版本的 GPU BFS 搜尋與節點 partition 排除在這張圖外。
+
+新增兩條 ranger GPU 準備曲線採 `split_wall_ms`。計入當次 split 需要的節點輸入處理與搜尋，排除選定 split 後為子節點做的 GPU partition、CPU 節點分配，以及全資料 rank 初始化。CudaTree 新曲線延續既有 GPU 直連 DFS 對應的計時範圍。
 
 5k 門檻下，原版 CudaTree（去重）`fit` 為 **46.56 秒**，有 **14,420 次** DFS 搜尋，累計 **8.67 秒**。替代版 `fit` 為 **50.71 秒**，有 **14,421 次** DFS 搜尋，累計 **11.76 秒**。GPU 直連版 `fit` 為 **43.98 秒**，同樣有 **14,421 次** DFS 搜尋，累計 **5.86 秒**。
 
@@ -444,6 +470,41 @@ python experiments/data_level/cudatree/compare_dfs_replacement.py --device-input
 ```
 
 重繪時保留前述 `--replacement-profile`，再加上 `--device-replacement-profile results/data_level/covertype-cudatree-data-level-device`。
+
+### 補量 GPU 準備版本
+
+沿用同一台主機、同一張 GPU 和原本的 15 個門檻。先選取原始批次的 CUDA 裝置，再建置原始和四項優化的 ranger，以及 CudaTree bridge。以下架構 `75` 對應實驗使用的 RTX 2080 Ti。
+
+```bash
+cmake -S cpp_version/data_level -B build/data-level-original-gpu-prep -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_CUDA_ARCHITECTURES=75 -DPP_CUDA_SERIAL_NO_OPT=ON
+cmake --build build/data-level-original-gpu-prep --target pp_ranger_cli
+cmake -S cpp_version/data_level -B build/data-level-four-gpu-prep-ranger -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_CUDA_ARCHITECTURES=75 -DPP_CUDA_SERIAL_FOUR_OPT=ON -DPP_CUDA_SERIAL_GPU_RANKS=ON
+cmake --build build/data-level-four-gpu-prep-ranger --target pp_ranger_cli
+cmake -S cpp_version/data_level -B build/data-level-four-gpu-prep-bridge -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_CUDA_ARCHITECTURES=75 -DPP_CUDA_SERIAL_FOUR_OPT=ON -DPP_CUDA_SERIAL_GPU_RANKS=ON \
+  -DPP_BUILD_CUDATREE_BRIDGE=ON
+cmake --build build/data-level-four-gpu-prep-bridge --target cudatree_data_level
+
+r=results/data_level
+python experiments/data_level/threshold/measure_gpu_prepared_ranger.py \
+  --source "$r/covertype-gpu-only" --output "$r/covertype-ranger-gpu-preparation" \
+  --original build/data-level-original-gpu-prep/pp_ranger_cli \
+  --four build/data-level-four-gpu-prep-ranger/pp_ranger_cli
+python experiments/data_level/cudatree/compare_dfs_replacement.py --device-input \
+  --source "$r/covertype-gpu-only" --output "$r/covertype-cudatree-gpu-preparation" \
+  --library build/data-level-four-gpu-prep-bridge/libcudatree_data_level.so \
+  --draws-from "$r/covertype-cudatree-data-level/draws"
+python experiments/data_level/threshold/extend_same_machine_sweep.py --render-only \
+  --source "$r/covertype-gpu-only" --output "$r/covertype-same-machine" \
+  --split-profile "$r/covertype-split-profile" --bootstrap-profile "$r/covertype-bootstrap-sweep" \
+  --replacement-profile "$r/covertype-cudatree-data-level" \
+  --device-replacement-profile "$r/covertype-cudatree-data-level-device" \
+  --ranger-gpu-prep "$r/covertype-ranger-gpu-preparation" \
+  --cudatree-gpu-prep "$r/covertype-cudatree-gpu-preparation" \
+  --figures-output "$r/covertype-gpu-preparation-plots"
+```
 
 ## 實驗資料
 

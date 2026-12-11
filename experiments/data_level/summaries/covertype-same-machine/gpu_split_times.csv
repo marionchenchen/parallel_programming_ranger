@@ -62,45 +62,90 @@ cudatree_gpu,500000,0.6863573547452688,227,CudaTree GPU DFS Gini search
 cudatree_unique_control,5000,8.666241088882089,14420,CudaTree GPU DFS Gini search
 cudatree_data_level,5000,11.762318206951022,14421,CudaTree DFS bridge including transfers and split search
 cudatree_data_level_device,5000,5.863728359341621,14421,CudaTree DFS split with GPU-resident node IDs and GPU Gini
+cudatree_data_level_gpu_prep,5000,5.889715859666467,14421,CudaTree DFS split with GPU-resident node IDs and GPU Gini
 cudatree_unique_control,10000,5.418301174417138,8085,CudaTree GPU DFS Gini search
 cudatree_data_level,10000,9.040288424119353,8091,CudaTree DFS bridge including transfers and split search
 cudatree_data_level_device,10000,3.7352920323610306,8091,CudaTree DFS split with GPU-resident node IDs and GPU Gini
+cudatree_data_level_gpu_prep,10000,3.7323797084391117,8091,CudaTree DFS split with GPU-resident node IDs and GPU Gini
 cudatree_unique_control,20000,3.386523889377713,4467,CudaTree GPU DFS Gini search
 cudatree_data_level,20000,6.866227330639958,4467,CudaTree DFS bridge including transfers and split search
 cudatree_data_level_device,20000,2.4028316847980022,4467,CudaTree DFS split with GPU-resident node IDs and GPU Gini
+cudatree_data_level_gpu_prep,20000,2.398100120946765,4467,CudaTree DFS split with GPU-resident node IDs and GPU Gini
 cudatree_unique_control,30000,2.649640614166856,3036,CudaTree GPU DFS Gini search
 cudatree_data_level,30000,5.904860647395253,3036,CudaTree DFS bridge including transfers and split search
 cudatree_data_level_device,30000,1.873272132128477,3036,CudaTree DFS split with GPU-resident node IDs and GPU Gini
+cudatree_data_level_gpu_prep,30000,1.8737780265510082,3036,CudaTree DFS split with GPU-resident node IDs and GPU Gini
 cudatree_unique_control,40000,2.341060245409608,2450,CudaTree GPU DFS Gini search
 cudatree_data_level,40000,5.496000109240413,2450,CudaTree DFS bridge including transfers and split search
 cudatree_data_level_device,40000,1.6462108828127384,2450,CudaTree DFS split with GPU-resident node IDs and GPU Gini
+cudatree_data_level_gpu_prep,40000,1.6540521532297134,2450,CudaTree DFS split with GPU-resident node IDs and GPU Gini
 cudatree_unique_control,50000,2.043331030756235,1972,CudaTree GPU DFS Gini search
 cudatree_data_level,50000,5.000934911891818,1972,CudaTree DFS bridge including transfers and split search
 cudatree_data_level_device,50000,1.4328042082488537,1972,CudaTree DFS split with GPU-resident node IDs and GPU Gini
+cudatree_data_level_gpu_prep,50000,1.4367586709558964,1972,CudaTree DFS split with GPU-resident node IDs and GPU Gini
 cudatree_unique_control,60000,1.9249528646469116,1709,CudaTree GPU DFS Gini search
 cudatree_data_level,60000,4.789249313995242,1709,CudaTree DFS bridge including transfers and split search
 cudatree_data_level_device,60000,1.3275237064808607,1709,CudaTree DFS split with GPU-resident node IDs and GPU Gini
+cudatree_data_level_gpu_prep,60000,1.3321031611412764,1709,CudaTree DFS split with GPU-resident node IDs and GPU Gini
 cudatree_unique_control,70000,1.7476910632103682,1480,CudaTree GPU DFS Gini search
 cudatree_data_level,70000,4.47281688451767,1509,CudaTree DFS bridge including transfers and split search
 cudatree_data_level_device,70000,1.2181472647935152,1509,CudaTree DFS split with GPU-resident node IDs and GPU Gini
+cudatree_data_level_gpu_prep,70000,1.2234775461256504,1509,CudaTree DFS split with GPU-resident node IDs and GPU Gini
 cudatree_unique_control,80000,1.6220120824873447,1299,CudaTree GPU DFS Gini search
 cudatree_data_level,80000,4.016393845900893,1249,CudaTree DFS bridge including transfers and split search
 cudatree_data_level_device,80000,1.0666887909173965,1249,CudaTree DFS split with GPU-resident node IDs and GPU Gini
+cudatree_data_level_gpu_prep,80000,1.0694410093128681,1249,CudaTree DFS split with GPU-resident node IDs and GPU Gini
 cudatree_unique_control,90000,1.6085950061678886,1233,CudaTree GPU DFS Gini search
 cudatree_data_level,90000,4.062706761062145,1233,CudaTree DFS bridge including transfers and split search
 cudatree_data_level_device,90000,1.0732177253812551,1233,CudaTree DFS split with GPU-resident node IDs and GPU Gini
+cudatree_data_level_gpu_prep,90000,1.0740716475993395,1233,CudaTree DFS split with GPU-resident node IDs and GPU Gini
 cudatree_unique_control,100000,1.4776439629495144,1072,CudaTree GPU DFS Gini search
 cudatree_data_level,100000,3.754475584253669,1072,CudaTree DFS bridge including transfers and split search
 cudatree_data_level_device,100000,0.9752789214253426,1072,CudaTree DFS split with GPU-resident node IDs and GPU Gini
+cudatree_data_level_gpu_prep,100000,0.9748626183718443,1072,CudaTree DFS split with GPU-resident node IDs and GPU Gini
 cudatree_unique_control,200000,0.8893657941371202,469,CudaTree GPU DFS Gini search
 cudatree_data_level,200000,2.3275296352803707,469,CudaTree DFS bridge including transfers and split search
 cudatree_data_level_device,200000,0.557800842449069,469,CudaTree DFS split with GPU-resident node IDs and GPU Gini
+cudatree_data_level_gpu_prep,200000,0.555091168731451,469,CudaTree DFS split with GPU-resident node IDs and GPU Gini
 cudatree_unique_control,300000,0.6227607931941748,300,CudaTree GPU DFS Gini search
 cudatree_data_level,300000,1.6569377444684505,300,CudaTree DFS bridge including transfers and split search
 cudatree_data_level_device,300000,0.3843872155994177,300,CudaTree DFS split with GPU-resident node IDs and GPU Gini
+cudatree_data_level_gpu_prep,300000,0.3832293339073658,300,CudaTree DFS split with GPU-resident node IDs and GPU Gini
 cudatree_unique_control,400000,0,0,CudaTree GPU DFS Gini search
 cudatree_data_level,400000,0,0,CudaTree DFS bridge including transfers and split search
 cudatree_data_level_device,400000,0,0,CudaTree DFS split with GPU-resident node IDs and GPU Gini
+cudatree_data_level_gpu_prep,400000,0,0,CudaTree DFS split with GPU-resident node IDs and GPU Gini
 cudatree_unique_control,500000,0,0,CudaTree GPU DFS Gini search
 cudatree_data_level,500000,0,0,CudaTree DFS bridge including transfers and split search
 cudatree_data_level_device,500000,0,0,CudaTree DFS split with GPU-resident node IDs and GPU Gini
+cudatree_data_level_gpu_prep,500000,0,0,CudaTree DFS split with GPU-resident node IDs and GPU Gini
+original_data_level_gpu_prep,5000,36.18671639,22764,"CUDA split search including node input, excluding GPU child partition"
+four_optimizations_gpu_prep,5000,11.693209454,22764,"CUDA split search including node input, excluding GPU child partition"
+original_data_level_gpu_prep,10000,21.402714124,12345,"CUDA split search including node input, excluding GPU child partition"
+four_optimizations_gpu_prep,10000,7.356297179999999,12345,"CUDA split search including node input, excluding GPU child partition"
+original_data_level_gpu_prep,20000,13.117076463,6632,"CUDA split search including node input, excluding GPU child partition"
+four_optimizations_gpu_prep,20000,4.885129592,6632,"CUDA split search including node input, excluding GPU child partition"
+original_data_level_gpu_prep,30000,10.04843204,4632,"CUDA split search including node input, excluding GPU child partition"
+four_optimizations_gpu_prep,30000,3.959654688,4632,"CUDA split search including node input, excluding GPU child partition"
+original_data_level_gpu_prep,40000,8.337890626,3543,"CUDA split search including node input, excluding GPU child partition"
+four_optimizations_gpu_prep,40000,3.414018237,3543,"CUDA split search including node input, excluding GPU child partition"
+original_data_level_gpu_prep,50000,7.419872033,2943,"CUDA split search including node input, excluding GPU child partition"
+four_optimizations_gpu_prep,50000,3.07396891,2943,"CUDA split search including node input, excluding GPU child partition"
+original_data_level_gpu_prep,60000,6.798237406,2546,"CUDA split search including node input, excluding GPU child partition"
+four_optimizations_gpu_prep,60000,2.855592726,2546,"CUDA split search including node input, excluding GPU child partition"
+original_data_level_gpu_prep,70000,6.326654736,2257,"CUDA split search including node input, excluding GPU child partition"
+four_optimizations_gpu_prep,70000,2.682337769,2257,"CUDA split search including node input, excluding GPU child partition"
+original_data_level_gpu_prep,80000,5.942647107,2025,"CUDA split search including node input, excluding GPU child partition"
+four_optimizations_gpu_prep,80000,2.5179422909999998,2025,"CUDA split search including node input, excluding GPU child partition"
+original_data_level_gpu_prep,90000,5.630961914999999,1851,"CUDA split search including node input, excluding GPU child partition"
+four_optimizations_gpu_prep,90000,2.4028411409999997,1851,"CUDA split search including node input, excluding GPU child partition"
+original_data_level_gpu_prep,100000,5.305263999,1673,"CUDA split search including node input, excluding GPU child partition"
+four_optimizations_gpu_prep,100000,2.2710496840000003,1673,"CUDA split search including node input, excluding GPU child partition"
+original_data_level_gpu_prep,200000,3.518538853,881,"CUDA split search including node input, excluding GPU child partition"
+four_optimizations_gpu_prep,200000,1.569641524,881,"CUDA split search including node input, excluding GPU child partition"
+original_data_level_gpu_prep,300000,2.369439699,510,"CUDA split search including node input, excluding GPU child partition"
+four_optimizations_gpu_prep,300000,1.1140556750000001,510,"CUDA split search including node input, excluding GPU child partition"
+original_data_level_gpu_prep,400000,1.85404478,362,"CUDA split search including node input, excluding GPU child partition"
+four_optimizations_gpu_prep,400000,0.889732751,362,"CUDA split search including node input, excluding GPU child partition"
+original_data_level_gpu_prep,500000,1.4368816260000001,266,"CUDA split search including node input, excluding GPU child partition"
+four_optimizations_gpu_prep,500000,0.702866672,266,"CUDA split search including node input, excluding GPU child partition"

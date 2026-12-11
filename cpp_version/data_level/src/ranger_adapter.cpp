@@ -28,7 +28,7 @@ std::unique_ptr<CudaSplitter> gpu;
 bool gpu_preparation_enabled = false;
 bool four_opt_node_cache_enabled = false;
 std::atomic<std::size_t> gpu_node_uploads{0}, gpu_node_cache_hits{0};
-#ifdef PP_RANGER_FOUR_OPT_NODE_CACHE
+#ifdef PP_RANGER_SERIAL_NODE_CACHE
 std::atomic<std::int64_t> four_opt_pipeline_ns{0};
 #endif
 #ifdef PP_HAS_CUDA
@@ -41,7 +41,7 @@ void clear_resident_nodes() {
 #ifdef PP_HAS_CUDA
   resident_nodes.clear();
 #endif
-#ifdef PP_RANGER_FOUR_OPT_NODE_CACHE
+#ifdef PP_RANGER_SERIAL_NODE_CACHE
   if (four_opt_node_cache_enabled) CudaSplitter::clear_ranger_node_ranges();
 #endif
 }
@@ -92,7 +92,7 @@ RangerSession::RangerSession() {
   routing_backend = "ranger";
   gpu_preparation_enabled = false; gpu_node_uploads = 0; gpu_node_cache_hits = 0;
   four_opt_node_cache_enabled = false;
-#ifdef PP_RANGER_FOUR_OPT_NODE_CACHE
+#ifdef PP_RANGER_SERIAL_NODE_CACHE
   four_opt_pipeline_ns = 0;
 #endif
   cuda_threshold = 0;
@@ -178,13 +178,16 @@ void preflight() {
   const auto node_cache = env("PP_RF_FOUR_OPT_NODE_CACHE", "0");
   if (node_cache != "0" && node_cache != "1")
     throw std::invalid_argument("PP_RF_FOUR_OPT_NODE_CACHE must be 0 or 1");
-  four_opt_node_cache_enabled = node_cache == "1";
+  const auto serial_cache = env("PP_RF_SERIAL_NODE_CACHE", node_cache.c_str());
+  if (serial_cache != "0" && serial_cache != "1")
+    throw std::invalid_argument("PP_RF_SERIAL_NODE_CACHE must be 0 or 1");
+  four_opt_node_cache_enabled = serial_cache == "1";
   if (four_opt_node_cache_enabled) {
-#ifndef PP_RANGER_FOUR_OPT_NODE_CACHE
-    throw std::invalid_argument("PP_RF_FOUR_OPT_NODE_CACHE requires PP_CUDA_SERIAL_FOUR_OPT");
+#ifndef PP_RANGER_SERIAL_NODE_CACHE
+    throw std::invalid_argument("GPU node cache requires a serial data-level build");
 #endif
     if (backend != "cuda" || gpu_preparation_enabled)
-      throw std::invalid_argument("PP_RF_FOUR_OPT_NODE_CACHE requires PP_RF_BACKEND=cuda and PP_RF_GPU_PREPARE=0");
+      throw std::invalid_argument("GPU node cache requires PP_RF_BACKEND=cuda and PP_RF_GPU_PREPARE=0");
   }
   auto threshold = env("PP_RF_CUDA_THRESHOLD", "0");
   if (threshold.empty() || !std::all_of(threshold.begin(), threshold.end(),
@@ -255,7 +258,7 @@ Split ranger_split(const std::vector<std::size_t>& samples, std::size_t begin, s
     return result;
   }
 #endif
-#ifdef PP_RANGER_FOUR_OPT_NODE_CACHE
+#ifdef PP_RANGER_SERIAL_NODE_CACHE
   if (gpu) {
     Split result;
     if (four_opt_node_cache_enabled) {
@@ -309,7 +312,7 @@ void print_metrics(double total_ms) {
     << ",\"sample_id_upload_bytes\":" << t.sample_id_upload_bytes
     << ",\"four_opt_node_cache_hits\":" << t.node_cache_hits
     << ",\"four_opt_partition_ms\":" << t.node_partition_ms
-#ifdef PP_RANGER_FOUR_OPT_NODE_CACHE
+#ifdef PP_RANGER_SERIAL_NODE_CACHE
     << ",\"four_opt_pipeline_ms\":" << four_opt_pipeline_ns.load() / 1e6
 #endif
     << ",\"gpu_node_uploads\":" << gpu_node_uploads.load()

@@ -43,5 +43,10 @@
   "dfs_replacement_profile_sha256": "b0d3b58c264cb7bcda396265143a76288fc2507600e4d8404fcf1548cfdf0282",
   "shared_unique_bootstrap_draws_sha256": "50d4166a3cdc3c9f79b01774e5ab3399f4a52889b02845ad1ea54742b99c7e10",
   "device_replacement_profile": "/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-cudatree-data-level-device",
-  "device_replacement_profile_sha256": "31ab80179f20caa913aaf2c6a4431099591c59b1502b3e4fd41da9b77182c82b"
+  "device_replacement_profile_sha256": "31ab80179f20caa913aaf2c6a4431099591c59b1502b3e4fd41da9b77182c82b",
+  "ranger_gpu_prep": "/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-ranger-gpu-preparation",
+  "ranger_gpu_prep_sha256": "aa130eeac4704d907399654b06a23fe399cc437ce949922305f13d7c340f83df",
+  "cudatree_gpu_prep": "/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-cudatree-gpu-preparation",
+  "cudatree_gpu_prep_sha256": "da9779d7e185c8ff31982c6f191f9c61837bb762495062578e9f3bcdcf27a597",
+  "gpu_prep_partial": false
 }

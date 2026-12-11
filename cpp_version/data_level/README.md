@@ -380,6 +380,10 @@ python experiments/data_level/preparation/benchmark_gpu_preparation.py --output 
 CPU 仍執行 ranger 的原生節點分配。快取以單棵樹為有效範圍，保留 bootstrap 的重複樣本。
 `PP_METRICS` 記錄實際上傳次數與 bytes、快取命中、GPU partition 時間，以及含 CPU adapter、IDs 上傳和 GPU partition 的完整四項優化路徑時間。
 
+`PP_RF_SERIAL_NODE_CACHE=1` 可在 `PP_CUDA_SERIAL_NO_OPT` 和 `PP_CUDA_SERIAL_FOUR_OPT` 兩個建置中啟用同樣的節點快取。
+四項優化或其 CudaTree bridge 可另用 `-DPP_CUDA_SERIAL_GPU_RANKS=ON` 將全資料的 exact rank 準備移到 GPU。
+原始版直接對原始特徵值搜尋，GPU 準備的是節點樣本 ID。實驗設定見 [同機 GPU 準備量測](../../experiments/data_level/README.md#covertype-same-machine)。
+
 ```bash
 cmake -S cpp_version/data_level -B build/data-level-four-node-cache -DCMAKE_BUILD_TYPE=Release \
   -DPP_CUDA_SERIAL_FOUR_OPT=ON -DCMAKE_CUDA_ARCHITECTURES=75

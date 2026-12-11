@@ -48,45 +48,90 @@ ranger,,122.031919027,Forest::grow,0,1266212,,
 cudatree_unique_control,5000,46.55666761659086,fit including initialization/upload,,,100,0
 cudatree_data_level,5000,50.71233404614031,fit including initialization/upload,,,100,0
 cudatree_data_level_device,5000,43.9759857095778,fit including initialization/upload,,,100,0
+cudatree_data_level_gpu_prep,5000,44.770306169986725,fit including initialization/upload,,,100,0
 cudatree_unique_control,10000,48.09767324663699,fit including initialization/upload,,,100,0
 cudatree_data_level,10000,51.788288155570626,fit including initialization/upload,,,100,0
 cudatree_data_level_device,10000,46.44003647752106,fit including initialization/upload,,,100,0
+cudatree_data_level_gpu_prep,10000,45.89266066998243,fit including initialization/upload,,,100,0
 cudatree_unique_control,20000,48.76693413220346,fit including initialization/upload,,,100,0
 cudatree_data_level,20000,55.345549669116735,fit including initialization/upload,,,100,0
 cudatree_data_level_device,20000,48.91976398229599,fit including initialization/upload,,,100,0
+cudatree_data_level_gpu_prep,20000,49.092973344027996,fit including initialization/upload,,,100,0
 cudatree_unique_control,30000,50.964673679322004,fit including initialization/upload,,,100,0
 cudatree_data_level,30000,55.6349934078753,fit including initialization/upload,,,100,0
 cudatree_data_level_device,30000,50.42185696773231,fit including initialization/upload,,,100,0
+cudatree_data_level_gpu_prep,30000,50.94521899148822,fit including initialization/upload,,,100,0
 cudatree_unique_control,40000,50.65998619236052,fit including initialization/upload,,,100,0
 cudatree_data_level,40000,55.18487464636564,fit including initialization/upload,,,100,0
 cudatree_data_level_device,40000,51.13052874803543,fit including initialization/upload,,,100,0
+cudatree_data_level_gpu_prep,40000,50.76504952646792,fit including initialization/upload,,,100,0
 cudatree_unique_control,50000,51.738271560519934,fit including initialization/upload,,,100,0
 cudatree_data_level,50000,55.763268327340484,fit including initialization/upload,,,100,0
 cudatree_data_level_device,50000,52.185774898156524,fit including initialization/upload,,,100,0
+cudatree_data_level_gpu_prep,50000,51.06469667516649,fit including initialization/upload,,,100,0
 cudatree_unique_control,60000,53.675786819308996,fit including initialization/upload,,,100,0
 cudatree_data_level,60000,56.562250319868326,fit including initialization/upload,,,100,0
 cudatree_data_level_device,60000,53.08734701387584,fit including initialization/upload,,,100,0
+cudatree_data_level_gpu_prep,60000,52.702348444610834,fit including initialization/upload,,,100,0
 cudatree_unique_control,70000,54.3977817595005,fit including initialization/upload,,,100,0
 cudatree_data_level,70000,57.867452312260866,fit including initialization/upload,,,100,0
 cudatree_data_level_device,70000,54.976984448730946,fit including initialization/upload,,,100,0
+cudatree_data_level_gpu_prep,70000,53.58400658890605,fit including initialization/upload,,,100,0
 cudatree_unique_control,80000,53.893530247733,fit including initialization/upload,,,100,0
 cudatree_data_level,80000,57.04548375681043,fit including initialization/upload,,,100,0
 cudatree_data_level_device,80000,54.67588398978114,fit including initialization/upload,,,100,0
+cudatree_data_level_gpu_prep,80000,53.99986576847732,fit including initialization/upload,,,100,0
 cudatree_unique_control,90000,55.57881439849734,fit including initialization/upload,,,100,0
 cudatree_data_level,90000,58.67788887023926,fit including initialization/upload,,,100,0
 cudatree_data_level_device,90000,54.88324276357889,fit including initialization/upload,,,100,0
+cudatree_data_level_gpu_prep,90000,53.65712543949485,fit including initialization/upload,,,100,0
 cudatree_unique_control,100000,58.390233343467116,fit including initialization/upload,,,100,0
 cudatree_data_level,100000,59.13623687252402,fit including initialization/upload,,,100,0
 cudatree_data_level_device,100000,54.93953677639365,fit including initialization/upload,,,100,0
+cudatree_data_level_gpu_prep,100000,54.72062815912068,fit including initialization/upload,,,100,0
 cudatree_unique_control,200000,60.776410199701786,fit including initialization/upload,,,100,0
 cudatree_data_level,200000,62.33389316312969,fit including initialization/upload,,,100,0
 cudatree_data_level_device,200000,61.04255905933678,fit including initialization/upload,,,100,0
+cudatree_data_level_gpu_prep,200000,59.50862634368241,fit including initialization/upload,,,100,0
 cudatree_unique_control,300000,63.76804142072797,fit including initialization/upload,,,100,0
 cudatree_data_level,300000,66.15597737394273,fit including initialization/upload,,,100,0
 cudatree_data_level_device,300000,64.72401861287653,fit including initialization/upload,,,100,0
+cudatree_data_level_gpu_prep,300000,63.75127060525119,fit including initialization/upload,,,100,0
 cudatree_unique_control,400000,77.96356677263975,fit including initialization/upload,,,100,0
 cudatree_data_level,400000,76.81202885694802,fit including initialization/upload,,,100,0
 cudatree_data_level_device,400000,77.44285056740046,fit including initialization/upload,,,100,0
+cudatree_data_level_gpu_prep,400000,76.90642743185163,fit including initialization/upload,,,100,0
 cudatree_unique_control,500000,76.73572214879096,fit including initialization/upload,,,100,0
 cudatree_data_level,500000,78.71665665134788,fit including initialization/upload,,,100,0
 cudatree_data_level_device,500000,77.78781546652317,fit including initialization/upload,,,100,0
+cudatree_data_level_gpu_prep,500000,78.34126169607043,fit including initialization/upload,,,100,0
+original_data_level_gpu_prep,5000,87.204654944,Forest::grow,22764,1243448,,
+four_optimizations_gpu_prep,5000,62.940869069,Forest::grow,22764,1243448,,
+original_data_level_gpu_prep,10000,77.93622611800001,Forest::grow,12345,1253867,,
+four_optimizations_gpu_prep,10000,63.96223427899999,Forest::grow,12345,1253867,,
+original_data_level_gpu_prep,20000,74.64538523,Forest::grow,6632,1259580,,
+four_optimizations_gpu_prep,20000,65.77998315800001,Forest::grow,6632,1259580,,
+original_data_level_gpu_prep,30000,74.09881268400001,Forest::grow,4632,1261580,,
+four_optimizations_gpu_prep,30000,68.59598911500001,Forest::grow,4632,1261580,,
+original_data_level_gpu_prep,40000,74.35762045,Forest::grow,3543,1262669,,
+four_optimizations_gpu_prep,40000,70.728207105,Forest::grow,3543,1262669,,
+original_data_level_gpu_prep,50000,75.259962026,Forest::grow,2943,1263269,,
+four_optimizations_gpu_prep,50000,70.990622837,Forest::grow,2943,1263269,,
+original_data_level_gpu_prep,60000,75.898751322,Forest::grow,2546,1263666,,
+four_optimizations_gpu_prep,60000,72.852140718,Forest::grow,2546,1263666,,
+original_data_level_gpu_prep,70000,76.16960869799999,Forest::grow,2257,1263955,,
+four_optimizations_gpu_prep,70000,73.785675772,Forest::grow,2257,1263955,,
+original_data_level_gpu_prep,80000,77.782301227,Forest::grow,2025,1264187,,
+four_optimizations_gpu_prep,80000,74.580947349,Forest::grow,2025,1264187,,
+original_data_level_gpu_prep,90000,78.098334987,Forest::grow,1851,1264361,,
+four_optimizations_gpu_prep,90000,75.513695435,Forest::grow,1851,1264361,,
+original_data_level_gpu_prep,100000,78.064997581,Forest::grow,1673,1264539,,
+four_optimizations_gpu_prep,100000,75.10264681700001,Forest::grow,1673,1264539,,
+original_data_level_gpu_prep,200000,84.337025211,Forest::grow,881,1265331,,
+four_optimizations_gpu_prep,200000,82.71964380200001,Forest::grow,881,1265331,,
+original_data_level_gpu_prep,300000,89.405925926,Forest::grow,510,1265702,,
+four_optimizations_gpu_prep,300000,89.06847725,Forest::grow,510,1265702,,
+original_data_level_gpu_prep,400000,93.02679549800001,Forest::grow,362,1265850,,
+four_optimizations_gpu_prep,400000,94.545620662,Forest::grow,362,1265850,,
+original_data_level_gpu_prep,500000,96.452958684,Forest::grow,266,1265946,,
+four_optimizations_gpu_prep,500000,97.370037343,Forest::grow,266,1265946,,

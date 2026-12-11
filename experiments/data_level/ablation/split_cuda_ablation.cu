@@ -35,7 +35,10 @@
 #include <numeric>
 #include <stdexcept>
 #include <mutex>
-#ifdef PP_RANGER_FOUR_OPT_NODE_CACHE
+#ifdef PP_CUDA_SERIAL_GPU_RANKS
+#include "pp/gpu_rank_prepare.cuh"
+#endif
+#ifdef PP_RANGER_SERIAL_NODE_CACHE
 #include <cub/device/device_partition.cuh>
 #include <map>
 #endif
@@ -78,7 +81,7 @@ using Key = Index;
 #else
 using Key = double;
 #endif
-#ifdef PP_RANGER_FOUR_OPT_NODE_CACHE
+#ifdef PP_RANGER_SERIAL_NODE_CACHE
 struct RangerNodeCache {
   int device;
   thrust::device_vector<Index> ids[2];
@@ -94,7 +97,13 @@ struct GoesLeft {
   const Key* ranks;
   const double* values;
   double threshold;
-  __device__ bool operator()(Index id) const {return values[ranks[id]] <= threshold;}
+  __device__ bool operator()(Index id) const {
+#if PP_ABLATION_RANK
+    return values[ranks[id]] <= threshold;
+#else
+    return ranks[id] <= threshold;
+#endif
+  }
 };
 #endif
 struct Candidate {
@@ -327,7 +336,7 @@ struct CudaSplitter::Impl {
   thrust::device_vector<Index> y, ids, labels, sorted_labels, counts, prefix;
   thrust::device_vector<WideCount> block_counts, block_offsets;
   thrust::device_vector<Candidate> winners, best;
-#ifdef PP_RANGER_FOUR_OPT_NODE_CACHE
+#ifdef PP_RANGER_SERIAL_NODE_CACHE
   thrust::device_vector<Index> partition_count;
 #endif
 #if PP_CUDATREE_DEVICE_SPLIT
@@ -341,7 +350,18 @@ struct CudaSplitter::Impl {
   Impl(const Dataset& d, bool profile) : rows(d.rows), cols(d.cols), classes(d.classes), stage(profile) {
     check(cudaGetDevice(&device));
     auto start = Clock::now();
-#if PP_ABLATION_RANK
+#if defined(PP_CUDA_SERIAL_GPU_RANKS)
+    dictionary = d.x;
+    y = d.y;
+    counts.resize(classes);
+    ranks.resize(d.x.size());
+    check(cudaDeviceSynchronize());
+    time.upload_ms = elapsed(start);
+    start = Clock::now();
+    detail::prepare_ranks_on_gpu(rows, cols, dictionary, ranks, dictionary_offsets, rank_bits);
+    time.rank_prepare_ms = elapsed(start);
+    return;
+#elif PP_ABLATION_RANK
     std::vector<Index> encoded(d.x.size()), order(rows);
     std::vector<double> values;
     dictionary_offsets.resize(cols); rank_bits.resize(cols);
@@ -613,7 +633,7 @@ Split CudaSplitter::split(const Node& node) {
   return result;
 }
 
-#ifdef PP_RANGER_FOUR_OPT_NODE_CACHE
+#ifdef PP_RANGER_SERIAL_NODE_CACHE
 void CudaSplitter::clear_ranger_node_ranges() {
   if (ranger_node_cache) ranger_node_cache->ranges.clear();
 }
@@ -653,7 +673,7 @@ Split CudaSplitter::split_ranger_cached(const std::vector<std::size_t>& samples,
         return static_cast<Index>(id);
       });
     p.stage.begin();
-    grow(cache.ids[buffer], samples.size());
+    if (cache.ids[buffer].size() < samples.size()) cache.ids[buffer].resize(samples.size());
     check(cudaMemcpy(ptr(cache.ids[buffer]) + begin, cache.host_ids.data(), n * sizeof(Index),
                      cudaMemcpyHostToDevice));
     p.stage.finish(p.time.transfer_ms);
@@ -673,7 +693,7 @@ Split CudaSplitter::split_ranger_cached(const std::vector<std::size_t>& samples,
     const bool keep_right = has_gpu_search(n - split.left_size);
     if (keep_left || keep_right) {
       auto partition_start = Clock::now();
-      grow(cache.ids[!buffer], samples.size());
+      if (cache.ids[!buffer].size() < samples.size()) cache.ids[!buffer].resize(samples.size());
       grow(p.partition_count, 1);
       const GoesLeft predicate{ptr(p.ranks) + split.feature * p.rows, p.values(split.feature),
                                split.threshold};

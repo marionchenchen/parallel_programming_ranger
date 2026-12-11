@@ -54,7 +54,7 @@ class CudaSplitter {
   CudaSplitter& operator=(const CudaSplitter&) = delete;
   // Concurrent callers share the resident dataset and serialize scratch use.
   Split split(const Node&);
-#ifdef PP_RANGER_FOUR_OPT_NODE_CACHE
+#ifdef PP_RANGER_SERIAL_NODE_CACHE
   // A worker's device ranges are valid only for the current ranger tree.
   static void clear_ranger_node_ranges();
   Split split_ranger_cached(const std::vector<std::size_t>& samples, std::size_t begin,

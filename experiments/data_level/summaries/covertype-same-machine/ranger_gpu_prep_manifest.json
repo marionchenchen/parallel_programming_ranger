@@ -1,0 +1,40 @@
+{
+  "source_manifest_sha256": "f169b2f9d926f9aad41692af50785167389b4fcda9b02f03685ab4780e308df2",
+  "device": "NVIDIA GeForce RTX 2080 Ti 0000:18:00.0",
+  "thresholds": [
+    5000,
+    10000,
+    20000,
+    30000,
+    40000,
+    50000,
+    60000,
+    70000,
+    80000,
+    90000,
+    100000,
+    200000,
+    300000,
+    400000,
+    500000
+  ],
+  "data_sha256": "7c43e1e28d55bcd9d1db90c5e1a11b5e0a6c5b1340b376ff75395257f096baf5",
+  "trees": 100,
+  "mtry": 7,
+  "seed": 42,
+  "cpu_workers": 1,
+  "traversal": "dfs",
+  "bootstrap": true,
+  "builds": {
+    "original_data_level_gpu_prep": {
+      "binary": "/media/amazon/F/willi/PP/parallel_programming_ranger/build/data-level-original-gpu-prep/pp_ranger_cli",
+      "binary_sha256": "84d3d871fdf57f908f015990f1ebbfc7d8fc10739f5749e838bc25a2909ba194",
+      "gpu_rank_preparation": false
+    },
+    "four_optimizations_gpu_prep": {
+      "binary": "/media/amazon/F/willi/PP/parallel_programming_ranger/build/data-level-four-gpu-prep-ranger/pp_ranger_cli",
+      "binary_sha256": "4482568f6178899725abfcd2041317df16471d8ecb1c9a9662d5b94a8280dff1",
+      "gpu_rank_preparation": true
+    }
+  }
+}
