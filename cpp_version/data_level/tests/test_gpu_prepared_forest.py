@@ -18,6 +18,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--binary', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--four-opt-cache', action='store_true',
+                   help='test the serial four-optimization node cache')
     a = p.parse_args(); a.output.mkdir(parents=True, exist_ok=True)
     rng = random.Random(42)
     data = a.output / 'synthetic.csv'
@@ -27,8 +29,10 @@ def main():
     records = []
     for traversal in ['dfs', 'bfs']:
         reference = None
-        for backend, prepare, threshold, threads in [('ranger', '0', 0, 1), ('cuda', '1', 0, 1),
+        for backend, prepare, threshold, threads in [('ranger', '0', 0, 1), ('cuda', '0', 0, 1), ('cuda', '1', 0, 1),
                                                       ('cuda', '1', 0, 2), ('cuda', '1', 256, 2)]:
+            if backend == 'cuda' and prepare == '0' and not a.four_opt_cache:
+                continue
             prefix = a.output / f'{traversal}_{backend}_{prepare}_{threshold}_{threads}'
             cmd = [str(a.binary.resolve()), '--file', str(data.resolve()), '--depvarname', 'label',
                    '--ntree', '4', '--mtry', '3', '--nthreads', str(threads), '--seed', '42',
@@ -36,6 +40,9 @@ def main():
                    '--fraction', '1', '--write', '--outprefix', str(prefix.resolve())]
             env = dict(os.environ, PP_RF_BACKEND=backend, PP_RF_GPU_PREPARE=prepare, PP_RF_CUDA_THRESHOLD=str(threshold),
                        PP_RF_TRAVERSAL=traversal, PP_RF_PROGRESS='0', PP_RF_PROFILE='1' if threads == 2 else '0')
+            env['PP_RF_FOUR_OPT_NODE_CACHE'] = prepare if a.four_opt_cache else '0'
+            if a.four_opt_cache:
+                env['PP_RF_GPU_PREPARE'] = '0'
             run = subprocess.run(cmd, env=env, text=True, capture_output=True, timeout=120)
             prefix.with_suffix('.log').write_text(run.stdout + run.stderr)
             if run.returncode: raise RuntimeError(run.stderr)
@@ -44,10 +51,13 @@ def main():
             if reference is None: reference = signature
             if signature != reference: raise AssertionError(f'exact model/OOB differs: {prefix}')
             if prepare == '1':
-                assert metrics['gpu_preparation'] is True
-                assert metrics['gpu_node_uploads'] == 4
-                assert metrics['gpu_node_cache_hits'] > 0
-                assert metrics['gpu_node_uploads'] + metrics['gpu_node_cache_hits'] == metrics['cuda_split_calls'] == metrics['split_calls']
+                active, uploads, hits = (
+                    ('four_opt_node_cache', 'sample_id_uploads', 'four_opt_node_cache_hits')
+                    if a.four_opt_cache else ('gpu_preparation', 'gpu_node_uploads', 'gpu_node_cache_hits'))
+                assert metrics[active] is True
+                assert metrics[uploads] == 4
+                assert metrics[hits] > 0
+                assert metrics[uploads] + metrics[hits] == metrics['cuda_split_calls'] == metrics['split_calls']
                 if threshold: assert metrics['ranger_split_calls'] > 0
             records.append(dict(traversal=traversal, backend=backend, prepare=prepare, threads=threads, threshold=threshold,
                                 metrics=metrics, model_sha256=hashlib.sha256(signature[0]).hexdigest()))

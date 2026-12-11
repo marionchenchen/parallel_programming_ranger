@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "runs": 4,
+  "threshold": 37390,
+  "matching_ranger_model_sha256": "ce576058f26c6ae51042134189a05ccb0cdd1e6bdec47aee09944e10502d1919",
+  "gpu_trees": 100,
+  "cpu_trees": 0,
+  "cuda_min_node_samples": 37393,
+  "ranger_max_node_samples": 37385,
+  "matched_data_level_routing": true
+}

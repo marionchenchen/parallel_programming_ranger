@@ -6,6 +6,7 @@
 #include "Data.h"
 #include <cstdlib>
 #include <cmath>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <limits>
@@ -25,7 +26,11 @@ std::string env(const char* key, const char* fallback) {
 Dataset host;
 std::unique_ptr<CudaSplitter> gpu;
 bool gpu_preparation_enabled = false;
+bool four_opt_node_cache_enabled = false;
 std::atomic<std::size_t> gpu_node_uploads{0}, gpu_node_cache_hits{0};
+#ifdef PP_RANGER_FOUR_OPT_NODE_CACHE
+std::atomic<std::int64_t> four_opt_pipeline_ns{0};
+#endif
 #ifdef PP_HAS_CUDA
 std::unique_ptr<GpuPreparedSplitter> prepared_gpu;
 // A worker owns one tree at a time. Ranges identify nodes independently of
@@ -35,6 +40,9 @@ thread_local std::map<std::pair<std::size_t, std::size_t>, GpuPreparedSplitter::
 void clear_resident_nodes() {
 #ifdef PP_HAS_CUDA
   resident_nodes.clear();
+#endif
+#ifdef PP_RANGER_FOUR_OPT_NODE_CACHE
+  if (four_opt_node_cache_enabled) CudaSplitter::clear_ranger_node_ranges();
 #endif
 }
 Timings backend_timings() {
@@ -50,6 +58,9 @@ thread_local std::size_t tree_index = 0, tree_total = 0, tree_splits = 0;
 std::chrono::steady_clock::time_point forest_start;
 thread_local std::chrono::steady_clock::time_point last_progress;
 std::mutex progress_mutex, cpu_metrics_mutex;
+std::string native_split_csv;
+std::size_t native_split_min_samples = 0;
+std::vector<std::pair<std::size_t, double>> native_split_timings;
 std::set<std::thread::id> worker_threads;
 std::atomic<std::size_t> completed_trees{0};
 std::string routing_backend = "ranger";
@@ -80,9 +91,18 @@ RangerSession::RangerSession() {
   worker_threads.clear();
   routing_backend = "ranger";
   gpu_preparation_enabled = false; gpu_node_uploads = 0; gpu_node_cache_hits = 0;
+  four_opt_node_cache_enabled = false;
+#ifdef PP_RANGER_FOUR_OPT_NODE_CACHE
+  four_opt_pipeline_ns = 0;
+#endif
   cuda_threshold = 0;
   native_calls = 0; cuda_calls = 0; native_max = 0; cuda_min = SIZE_MAX;
   progress_enabled = env("PP_RF_PROGRESS", "0") == "1";
+  native_split_csv = env("PP_RF_NATIVE_SPLIT_CSV", "");
+  native_split_timings.clear();
+  if (!native_split_csv.empty()) {
+    native_split_min_samples = std::stoull(env("PP_RF_NATIVE_SPLIT_MIN_SAMPLES", "0"));
+  }
 }
 void begin_tree(std::size_t index, std::size_t total) {
   clear_resident_nodes();
@@ -155,6 +175,17 @@ void preflight() {
   gpu_preparation_enabled = preparation == "1";
   if (gpu_preparation_enabled && backend != "cuda")
     throw std::invalid_argument("PP_RF_GPU_PREPARE requires PP_RF_BACKEND=cuda");
+  const auto node_cache = env("PP_RF_FOUR_OPT_NODE_CACHE", "0");
+  if (node_cache != "0" && node_cache != "1")
+    throw std::invalid_argument("PP_RF_FOUR_OPT_NODE_CACHE must be 0 or 1");
+  four_opt_node_cache_enabled = node_cache == "1";
+  if (four_opt_node_cache_enabled) {
+#ifndef PP_RANGER_FOUR_OPT_NODE_CACHE
+    throw std::invalid_argument("PP_RF_FOUR_OPT_NODE_CACHE requires PP_CUDA_SERIAL_FOUR_OPT");
+#endif
+    if (backend != "cuda" || gpu_preparation_enabled)
+      throw std::invalid_argument("PP_RF_FOUR_OPT_NODE_CACHE requires PP_RF_BACKEND=cuda and PP_RF_GPU_PREPARE=0");
+  }
   auto threshold = env("PP_RF_CUDA_THRESHOLD", "0");
   if (threshold.empty() || !std::all_of(threshold.begin(), threshold.end(),
       [](char c) {return c >= '0' && c <= '9';}))
@@ -224,6 +255,20 @@ Split ranger_split(const std::vector<std::size_t>& samples, std::size_t begin, s
     return result;
   }
 #endif
+#ifdef PP_RANGER_FOUR_OPT_NODE_CACHE
+  if (gpu) {
+    Split result;
+    if (four_opt_node_cache_enabled) {
+      result = gpu->split_ranger_cached(samples, begin, end, node.features, node.min_leaf, cuda_threshold);
+    } else {
+      node.samples.assign(samples.begin() + begin, samples.begin() + end);
+      result = gpu->split(node);
+    }
+    four_opt_pipeline_ns.fetch_add(std::chrono::duration_cast<std::chrono::nanoseconds>(
+      std::chrono::steady_clock::now() - start).count(), std::memory_order_relaxed);
+    return result;
+  }
+#endif
   node.samples.assign(samples.begin() + begin, samples.begin() + end);
   if (gpu) return gpu->split(node);
   auto result = cpu_split(host, node);
@@ -233,11 +278,40 @@ Split ranger_split(const std::vector<std::size_t>& samples, std::size_t begin, s
 }
 GrowTimer::GrowTimer() {forest_start = start;}
 GrowTimer::~GrowTimer() {grow_ms += ms(start);}
+NativeSplitTimer::NativeSplitTimer(std::size_t node_samples) {
+  if (!native_split_csv.empty() && routing_backend == "ranger" && node_samples > native_split_min_samples) {
+    samples = node_samples;
+    start = std::chrono::steady_clock::now();
+  }
+}
+NativeSplitTimer::~NativeSplitTimer() {
+  if (samples == 0) return;
+  const double elapsed_ms = ms(start);
+  std::lock_guard<std::mutex> lock(cpu_metrics_mutex);
+  native_split_timings.emplace_back(samples, elapsed_ms);
+}
 void print_metrics(double total_ms) {
+  if (!native_split_csv.empty()) {
+    std::ofstream output(native_split_csv);
+    output.exceptions(std::ios::failbit | std::ios::badbit);
+    output << "node_samples,split_wall_ms\n" << std::setprecision(12);
+    for (const auto& entry : native_split_timings) {
+      output << entry.first << ',' << entry.second << '\n';
+    }
+    output.close();
+  }
   const auto t = routing_backend == "cuda" ? backend_timings() : cpu_time;
   std::cout << std::setprecision(12) << "PP_METRICS {\"backend\":\"" << env("PP_RF_BACKEND", "ranger")
     << "\",\"traversal\":\"" << env("PP_RF_TRAVERSAL", "bfs")
     << "\",\"gpu_preparation\":" << (gpu_preparation_enabled ? "true" : "false")
+    << ",\"four_opt_node_cache\":" << (four_opt_node_cache_enabled ? "true" : "false")
+    << ",\"sample_id_uploads\":" << t.sample_id_uploads
+    << ",\"sample_id_upload_bytes\":" << t.sample_id_upload_bytes
+    << ",\"four_opt_node_cache_hits\":" << t.node_cache_hits
+    << ",\"four_opt_partition_ms\":" << t.node_partition_ms
+#ifdef PP_RANGER_FOUR_OPT_NODE_CACHE
+    << ",\"four_opt_pipeline_ms\":" << four_opt_pipeline_ns.load() / 1e6
+#endif
     << ",\"gpu_node_uploads\":" << gpu_node_uploads.load()
     << ",\"gpu_node_cache_hits\":" << gpu_node_cache_hits.load()
     << ",\"total_ms\":" << total_ms << ",\"grow_ms\":" << grow_ms

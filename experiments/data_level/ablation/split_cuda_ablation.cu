@@ -35,6 +35,10 @@
 #include <numeric>
 #include <stdexcept>
 #include <mutex>
+#ifdef PP_RANGER_FOUR_OPT_NODE_CACHE
+#include <cub/device/device_partition.cuh>
+#include <map>
+#endif
 
 namespace pp {
 namespace {
@@ -74,10 +78,32 @@ using Key = Index;
 #else
 using Key = double;
 #endif
+#ifdef PP_RANGER_FOUR_OPT_NODE_CACHE
+struct RangerNodeCache {
+  int device;
+  thrust::device_vector<Index> ids[2];
+  // Both buffers use ranger's offsets, but only ranges listed here are live.
+  // A partition writes to the opposite buffer without touching a sibling.
+  std::map<std::pair<std::size_t, std::size_t>, bool> ranges;
+  std::vector<Index> host_ids;
+  explicit RangerNodeCache(int device) : device(device) {}
+};
+thread_local std::unique_ptr<RangerNodeCache> ranger_node_cache;
+
+struct GoesLeft {
+  const Key* ranks;
+  const double* values;
+  double threshold;
+  __device__ bool operator()(Index id) const {return values[ranks[id]] <= threshold;}
+};
+#endif
 struct Candidate {
   double score;
   Index feature_rank, position;
   double threshold;
+#if PP_CUDATREE_DEVICE_SPLIT
+  double left_squared, right_squared;
+#endif
 };
 __host__ __device__ Candidate invalid() {return {-1, UINT32_MAX, UINT32_MAX, 0};}
 struct Better {
@@ -88,11 +114,26 @@ struct Better {
     return a;
   }
 };
+#if PP_CUDATREE_DEVICE_SPLIT
+__global__ void finish_device_split(const Candidate* winner, const std::uint16_t* features,
+                                    Index n, DeviceSplit* result) {
+  const Candidate best = *winner;
+  if (best.score < 0) {
+    *result = DeviceSplit{};
+    return;
+  }
+  const Index left = best.position + 1, right = n - left;
+  *result = {{true, features[best.feature_rank], best.threshold, best.score, left},
+    (1.0 - best.left_squared / (double(left) * left)) * (double(left) / n),
+    (1.0 - best.right_squared / (double(right) * right)) * (double(right) / n)};
+}
+#endif
 // Dense histograms for small class sets; a bounded shared hash table otherwise.
 // At most 256 distinct labels enter a 512-slot table, so probing always ends.
 // Shared storage stays fixed even for datasets with many absent classes.
 constexpr unsigned histogram_bins = 512;
-__global__ void count_classes(const Index* labels, const Index* ids, Index n,
+template<class SampleId>
+__global__ void count_classes(const Index* labels, const SampleId* ids, Index n,
                               Index classes, Index* counts) {
 #if PP_ABLATION_HISTOGRAM
   __shared__ Index histogram[histogram_bins];
@@ -125,9 +166,12 @@ __global__ void count_classes(const Index* labels, const Index* ids, Index n,
   if (i < n) atomicAdd(counts + labels[ids[i]], 1U);
 #endif
 }
-__global__ void gather(const Key* ranks, const Index* labels, const Index* ids,
-                       std::size_t rows, Index f, Index n, Key* keys, Index* values) {
+template<class SampleId>
+__global__ void gather(const Key* ranks, const Index* labels, const SampleId* ids,
+                       std::size_t rows, Index f, Index n, Key* keys, Index* values,
+                       const std::uint16_t* features, Index feature_rank) {
   std::size_t i = std::size_t(blockIdx.x) * blockDim.x + threadIdx.x;
+  if (features) f = features[feature_rank];
   if (i < n) {keys[i] = ranks[std::size_t(f) * rows + ids[i]]; values[i] = labels[ids[i]];}
 }
 // Class-major block histograms, not a samples x classes prefix matrix.
@@ -187,6 +231,10 @@ __global__ void scan_score_splits(const Key* keys, const double* dictionary, con
     double mid = (lo + hi) / 2;
     if (!isfinite(mid) || mid == hi) mid = lo;
     best = {sr / double(n - i - 1) + sl / double(i + 1), rank, static_cast<Index>(i), mid};
+#if PP_CUDATREE_DEVICE_SPLIT
+    best.left_squared = sl;
+    best.right_squared = sr;
+#endif
   }
   local[t] = best;
   __syncthreads();
@@ -279,6 +327,12 @@ struct CudaSplitter::Impl {
   thrust::device_vector<Index> y, ids, labels, sorted_labels, counts, prefix;
   thrust::device_vector<WideCount> block_counts, block_offsets;
   thrust::device_vector<Candidate> winners, best;
+#ifdef PP_RANGER_FOUR_OPT_NODE_CACHE
+  thrust::device_vector<Index> partition_count;
+#endif
+#if PP_CUDATREE_DEVICE_SPLIT
+  thrust::device_vector<DeviceSplit> device_split;
+#endif
   // Sequential operations share one explicit CUB temporary-storage allocation.
   thrust::device_vector<unsigned char> temporary;
   std::size_t sort_bytes = 0, scan_bytes = 0, reduce_bytes = 0;
@@ -413,7 +467,7 @@ struct CudaSplitter::Impl {
         prefix.begin() + std::size_t(c) * n, IsClass{sorted, c}, thrust::plus<Index>());
     }
   }
-  void count(const Node& node) {
+  void upload_ids(const Node& node) {
     stage.begin();
 #if PP_ABLATION_WORKSPACE
     grow(ids, node.samples.size());
@@ -424,15 +478,22 @@ struct CudaSplitter::Impl {
     ids.assign(node.samples.begin(), node.samples.end());
 #endif
     stage.finish(time.transfer_ms);
+    ++time.sample_id_uploads;
+    time.sample_id_upload_bytes += node.samples.size() * sizeof(Index);
+  }
+  template<class SampleId> void count(const SampleId* samples, Index n) {
     stage.begin();
     check(cudaMemset(ptr(counts), 0, classes * sizeof(Index)));
-    if (!node.samples.empty()) {
-      unsigned blocks = (node.samples.size() + block_size - 1) / block_size;
-      count_classes<<<blocks, block_size>>>(ptr(y), ptr(ids), node.samples.size(), classes, ptr(counts));
+    if (n) {
+      unsigned blocks = (std::size_t(n) + block_size - 1) / block_size;
+      count_classes<<<blocks, block_size>>>(ptr(y), samples, n, classes, ptr(counts));
       check(cudaGetLastError());
     }
     stage.finish(time.count_ms);
   }
+  template<class SampleId>
+  DeviceSplit search(const SampleId* samples, Index n, const std::vector<Index>& features,
+                     Index min_leaf, const std::uint16_t* features_device);
 };
 CudaSplitter::CudaSplitter(const Dataset& d, bool profile) {
   d.validate();
@@ -449,36 +510,32 @@ std::vector<Index> CudaSplitter::class_counts(const Node& node) {
   auto& p = *impl_;
   std::lock_guard<std::mutex> lock(p.mutex);
   DeviceScope device(p.device);
-  p.validate(node); p.count(node);
+  p.validate(node);
+  p.upload_ids(node);
+  p.count(ptr(p.ids), node.samples.size());
   thrust::host_vector<Index> h = p.counts;
   return {h.begin(), h.end()};
 }
-Split CudaSplitter::split(const Node& node) {
-  auto& p = *impl_;
-  auto waiting = Clock::now();
-  std::lock_guard<std::mutex> lock(p.mutex);
-  p.time.queue_wait_ms += elapsed(waiting);
-  DeviceScope device(p.device);
-  auto start = Clock::now();
-  p.validate(node);
-  ++p.time.calls;
-  const Index n = node.samples.size();
-  Split result;
-  if (n >= 2ULL * node.min_leaf && !node.features.empty()) {
+template<class SampleId>
+DeviceSplit CudaSplitter::Impl::search(const SampleId* samples, Index n, const std::vector<Index>& features,
+                                       Index min_leaf, const std::uint16_t* features_device) {
+  auto& p = *this;
+  DeviceSplit result;
+  if (n >= 2ULL * min_leaf && !features.empty()) {
     const std::size_t blocks = (std::size_t(n) + block_size - 1) / block_size;
-    p.prepare(n, blocks, node.features);
-    p.count(node);
-    for (std::size_t rank = 0; rank < node.features.size(); ++rank) {
+    p.prepare(n, blocks, features);
+    p.count(samples, n);
+    for (std::size_t rank = 0; rank < features.size(); ++rank) {
       p.stage.begin();
-      gather<<<blocks, block_size>>>(ptr(p.ranks), ptr(p.y), ptr(p.ids), p.rows,
-                                     node.features[rank], n, ptr(p.keys), ptr(p.labels));
+      gather<<<blocks, block_size>>>(ptr(p.ranks), ptr(p.y), samples, p.rows,
+                                     features[rank], n, ptr(p.keys), ptr(p.labels), features_device, rank);
       check(cudaGetLastError());
       // Sorting and prefix scans are allowed library operations in the proposal.
 #if PP_ABLATION_WORKSPACE
       std::size_t bytes = p.temporary.size();
       check(cub::DeviceRadixSort::SortPairs(ptr(p.temporary), bytes,
         ptr(p.keys), ptr(p.sorted_keys), ptr(p.labels), ptr(p.sorted_labels), n,
-        0, p.bits(node.features[rank])));
+        0, p.bits(features[rank])));
       const Key* ordered_keys = ptr(p.sorted_keys);
       const Index* ordered_labels = ptr(p.sorted_labels);
 #else
@@ -500,12 +557,12 @@ Split CudaSplitter::split(const Node& node) {
       p.stage.finish(p.time.scan_ms);
       p.stage.begin();
 #if PP_ABLATION_BLOCK_SCAN
-      scan_score_splits<<<blocks, block_size>>>(ordered_keys, p.values(node.features[rank]), ordered_labels,
-        ptr(p.block_offsets), ptr(p.counts), n, p.classes, node.min_leaf, rank,
+      scan_score_splits<<<blocks, block_size>>>(ordered_keys, p.values(features[rank]), ordered_labels,
+        ptr(p.block_offsets), ptr(p.counts), n, p.classes, min_leaf, rank,
         ptr(p.winners) + rank * blocks);
 #else
-      score_splits<<<blocks, block_size>>>(ordered_keys, p.values(node.features[rank]), ptr(p.prefix),
-        ptr(p.counts), n, p.classes, node.min_leaf, rank, ptr(p.winners) + rank * blocks);
+      score_splits<<<blocks, block_size>>>(ordered_keys, p.values(features[rank]), ptr(p.prefix),
+        ptr(p.counts), n, p.classes, min_leaf, rank, ptr(p.winners) + rank * blocks);
 #endif
       check(cudaGetLastError());
       p.stage.finish(p.time.score_ms);
@@ -515,17 +572,153 @@ Split CudaSplitter::split(const Node& node) {
 #if PP_ABLATION_WORKSPACE
     std::size_t bytes = p.temporary.size();
     check(cub::DeviceReduce::Reduce(ptr(p.temporary), bytes, ptr(p.winners), ptr(p.best),
-                                    blocks * node.features.size(), Better{}, invalid()));
+                                    blocks * features.size(), Better{}, invalid()));
+#if PP_CUDATREE_DEVICE_SPLIT
+    if (features_device) {
+      grow(p.device_split, 1);
+      finish_device_split<<<1, 1>>>(ptr(p.best), features_device, n, ptr(p.device_split));
+      check(cudaGetLastError());
+      check(cudaMemcpy(&result, ptr(p.device_split), sizeof(result), cudaMemcpyDeviceToHost));
+      p.stage.finish(p.time.reduce_ms);
+      return result;
+    }
+#endif
     check(cudaMemcpy(&best, ptr(p.best), sizeof(best), cudaMemcpyDeviceToHost));
 #else
-    best = thrust::reduce(p.winners.begin(), p.winners.begin() + blocks * node.features.size(), invalid(), Better{});
+    best = thrust::reduce(p.winners.begin(), p.winners.begin() + blocks * features.size(), invalid(), Better{});
 #endif
     p.stage.finish(p.time.reduce_ms); // includes final result transfer
     check(cudaDeviceSynchronize());
     if (best.score >= 0)
-      result = {true, node.features[best.feature_rank], best.threshold, best.score, best.position + 1};
+      result.split = {true, features[best.feature_rank], best.threshold, best.score, best.position + 1};
+  }
+  return result;
+}
+
+Split CudaSplitter::split(const Node& node) {
+  auto& p = *impl_;
+  auto waiting = Clock::now();
+  std::lock_guard<std::mutex> lock(p.mutex);
+  p.time.queue_wait_ms += elapsed(waiting);
+  DeviceScope device(p.device);
+  auto start = Clock::now();
+  p.validate(node);
+  ++p.time.calls;
+  Split result;
+  if (node.samples.size() >= 2ULL * node.min_leaf && !node.features.empty()) {
+    p.upload_ids(node);
+    result = p.search(ptr(p.ids), node.samples.size(), node.features, node.min_leaf, nullptr).split;
   }
   p.time.split_wall_ms += elapsed(start);
   return result;
 }
+
+#ifdef PP_RANGER_FOUR_OPT_NODE_CACHE
+void CudaSplitter::clear_ranger_node_ranges() {
+  if (ranger_node_cache) ranger_node_cache->ranges.clear();
+}
+
+Split CudaSplitter::split_ranger_cached(const std::vector<std::size_t>& samples, std::size_t begin,
+                                        std::size_t end, const std::vector<Index>& features,
+                                        Index min_leaf, std::size_t threshold) {
+  auto& p = *impl_;
+  auto waiting = Clock::now();
+  std::lock_guard<std::mutex> lock(p.mutex);
+  p.time.queue_wait_ms += elapsed(waiting);
+  if (ranger_node_cache && ranger_node_cache->device != p.device) {
+    DeviceScope previous(ranger_node_cache->device);
+    ranger_node_cache.reset();
+  }
+  DeviceScope device(p.device);
+  auto start = Clock::now();
+  if (begin > end || end > samples.size() || end - begin > UINT32_MAX || !min_leaf ||
+      features.size() > UINT32_MAX ||
+      std::any_of(features.begin(), features.end(), [&](Index f) {return f >= p.cols;}))
+    throw std::invalid_argument("invalid ranger GPU node or candidates");
+  const Index n = end - begin;
+  ++p.time.calls;
+  if (n < 2ULL * min_leaf || features.empty()) {
+    p.time.split_wall_ms += elapsed(start);
+    return {};
+  }
+  if (!ranger_node_cache) ranger_node_cache = std::make_unique<RangerNodeCache>(p.device);
+  auto& cache = *ranger_node_cache;
+  const auto found = cache.ranges.find({begin, end});
+  bool buffer = false;
+  if (found == cache.ranges.end()) {
+    cache.host_ids.resize(n);
+    std::transform(samples.begin() + begin, samples.begin() + end, cache.host_ids.begin(),
+      [&](std::size_t id) {
+        if (id >= p.rows) throw std::invalid_argument("invalid sample ID");
+        return static_cast<Index>(id);
+      });
+    p.stage.begin();
+    grow(cache.ids[buffer], samples.size());
+    check(cudaMemcpy(ptr(cache.ids[buffer]) + begin, cache.host_ids.data(), n * sizeof(Index),
+                     cudaMemcpyHostToDevice));
+    p.stage.finish(p.time.transfer_ms);
+    ++p.time.sample_id_uploads;
+    p.time.sample_id_upload_bytes += n * sizeof(Index);
+  } else {
+    buffer = found->second;
+    cache.ranges.erase(found);
+    ++p.time.node_cache_hits;
+  }
+  const Index* ids = ptr(cache.ids[buffer]) + begin;
+  const Split split = p.search(ids, n, features, min_leaf, nullptr).split;
+  p.time.split_wall_ms += elapsed(start);
+  if (split.valid && n <= INT_MAX) {
+    const auto has_gpu_search = [&](Index size) {return size > threshold && size >= 2ULL * min_leaf;};
+    const bool keep_left = has_gpu_search(split.left_size);
+    const bool keep_right = has_gpu_search(n - split.left_size);
+    if (keep_left || keep_right) {
+      auto partition_start = Clock::now();
+      grow(cache.ids[!buffer], samples.size());
+      grow(p.partition_count, 1);
+      const GoesLeft predicate{ptr(p.ranks) + split.feature * p.rows, p.values(split.feature),
+                               split.threshold};
+      Index* output = ptr(cache.ids[!buffer]) + begin;
+      std::size_t bytes = 0;
+      check(cub::DevicePartition::If(nullptr, bytes, ids, output, ptr(p.partition_count),
+                                     static_cast<int>(n), predicate));
+      grow(p.temporary, bytes);
+      bytes = p.temporary.size();
+      check(cub::DevicePartition::If(ptr(p.temporary), bytes, ids, output, ptr(p.partition_count),
+                                     static_cast<int>(n), predicate));
+      // Ranger compares the same original values with <=. Cache the ranges
+      // only if the resulting boundary agrees with the split scorer. CUB may
+      // reverse the right group, but search scores only distinct-value
+      // boundaries and depends on the class totals, not the input ID order.
+      Index left_size;
+      check(cudaMemcpy(&left_size, ptr(p.partition_count), sizeof(left_size), cudaMemcpyDeviceToHost));
+      if (left_size == split.left_size) {
+        if (keep_left) cache.ranges.emplace(std::make_pair(begin, begin + left_size), !buffer);
+        if (keep_right) cache.ranges.emplace(std::make_pair(begin + left_size, end), !buffer);
+      }
+      p.time.node_partition_ms += elapsed(partition_start);
+    }
+  }
+  return split;
+}
+#endif
+
+#if PP_CUDATREE_DEVICE_SPLIT
+DeviceSplit CudaSplitter::split_device(const void* samples, bool wide_ids, Index n,
+                                       const std::uint16_t* features_device, const std::vector<Index>& features) {
+  auto& p = *impl_;
+  auto waiting = Clock::now();
+  std::lock_guard<std::mutex> lock(p.mutex);
+  p.time.queue_wait_ms += elapsed(waiting);
+  DeviceScope device(p.device);
+  auto start = Clock::now();
+  if (!samples || !features_device || n > p.rows || features.empty() || features.size() > p.cols ||
+      std::any_of(features.begin(), features.end(), [&](Index feature) {return feature >= p.cols;}))
+    throw std::invalid_argument("invalid CudaTree GPU node or candidates");
+  ++p.time.calls;
+  const auto result = wide_ids ? p.search(static_cast<const Index*>(samples), n, features, 1, features_device)
+      : p.search(static_cast<const std::uint16_t*>(samples), n, features, 1, features_device);
+  p.time.split_wall_ms += elapsed(start);
+  return result;
+}
+#endif
 } // namespace pp

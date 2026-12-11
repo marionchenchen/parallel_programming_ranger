@@ -3,6 +3,7 @@
 
 from __future__ import print_function
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -22,9 +23,27 @@ def main():
     p.add_argument('--mtry', type=int)
     p.add_argument('--seed', type=int, default=42)
     p.add_argument('--bfs-threshold', type=int)
+    p.add_argument('--bootstrap-mode', choices=['unique', 'with-replacement'], default='unique',
+                   help='CudaTree GPU bootstrap: retain unique IDs or all occurrences')
+    p.add_argument('--bootstrap-draws-dir', help='Directory of bootstrap_<tree>.u32 files')
+    p.add_argument('--data-level-library', help='Replace CudaTree DFS Gini with the four-optimization GPU splitter')
+    p.add_argument('--data-level-device-input', action='store_true', help='Pass CudaTree device buffers to the splitter')
+    p.add_argument('--time-dfs-splits', action='store_true')
     p.add_argument('--data-dir', default='data')
     p.add_argument('--output', required=True)
     a = p.parse_args()
+    if a.time_dfs_splits and a.method != 'gpu':
+        p.error('--time-dfs-splits requires --method gpu')
+    if a.bootstrap_mode == 'with-replacement' and a.method != 'gpu':
+        p.error('--bootstrap-mode with-replacement requires --method gpu')
+    if (a.bootstrap_draws_dir or a.data_level_library) and a.method != 'gpu':
+        p.error('Explicit bootstrap draws and DFS splitter replacement require --method gpu')
+    if a.data_level_device_input and not a.data_level_library:
+        p.error('--data-level-device-input requires --data-level-library')
+    if a.bootstrap_draws_dir:
+        a.bootstrap_draws_dir = os.path.abspath(a.bootstrap_draws_dir)
+    if a.data_level_library:
+        a.data_level_library = os.path.abspath(a.data_level_library)
     here = os.path.dirname(os.path.abspath(__file__))
     os.chdir(here)
     os.environ['PATH'] = os.path.join(sys.prefix, 'bin') + os.pathsep + os.environ['PATH']
@@ -65,9 +84,13 @@ def main():
         version = sklearn.__version__
     else:
         from run_cudatree import prepare_reference
-        prepare_reference()
+        prepare_reference(bootstrap_mode=a.bootstrap_mode)
         import pycuda.driver as cuda
         from cudatree import RandomForestClassifier
+        if a.data_level_library:
+            from data_level_bridge import forest_with_data_level
+            RandomForestClassifier = forest_with_data_level(RandomForestClassifier, a.data_level_library,
+                                                           a.data_level_device_input)
         version = 'CudaTree 0.6 with Python 3 / CUDA 12 compatibility patches'
         # Warm a full-size tree so uint32-index kernels and all dataset-specific
         # modules are compiled before formal timing, as in upstream benchmarks.
@@ -94,6 +117,40 @@ def main():
         del warmup
     np.random.seed(a.seed)
     forest = factory(a.trees)
+    if a.bootstrap_draws_dir:
+        digest = hashlib.sha256()
+        draws = []
+        root_sizes = []
+        for tree in range(a.trees):
+            path = os.path.join(a.bootstrap_draws_dir, 'bootstrap_%d.u32' % tree)
+            with open(path, 'rb') as handle:
+                raw_ids = handle.read()
+            ids = np.frombuffer(raw_ids, dtype=np.uint32)
+            if ids.size != a.rows or np.any(ids >= a.rows):
+                raise ValueError('Invalid bootstrap draws in %s' % path)
+            digest.update(raw_ids)
+            draws.append(ids)
+            root_sizes.append(int(np.count_nonzero(np.bincount(ids))) if a.bootstrap_mode == 'unique' else len(ids))
+        forest.bootstrap_draws = iter(draws)
+        forest.bootstrap_root_max_samples = max(root_sizes)
+        extra['bootstrap_draws_sha256'] = digest.hexdigest()
+        extra['bootstrap_draws_per_tree'] = a.rows
+        extra['bootstrap_root_min_samples'] = min(root_sizes)
+        extra['bootstrap_root_max_samples'] = max(root_sizes)
+    if a.time_dfs_splits:
+        from cudatree import RandomClassifierTree
+        gini = RandomClassifierTree._RandomClassifierTree__gini
+        dfs_times = []
+        dfs_sizes = []
+
+        def timed_gini(tree, samples, offset, indices):
+            started = clock()
+            result = gini(tree, samples, offset, indices)
+            dfs_times.append(clock() - started)
+            dfs_sizes.append(samples)
+            return result
+
+        RandomClassifierTree._RandomClassifierTree__gini = timed_gini
     start = clock()
     if a.method in ('gpu', 'hybrid'):
         forest.fit(x, y, bfs_threshold=threshold)
@@ -101,6 +158,17 @@ def main():
     else:
         forest.fit(x, y)
     seconds = clock()-start
+    if a.bootstrap_draws_dir:
+        assert next(forest.bootstrap_draws, None) is None, 'Not all prescribed bootstrap draws were used'
+        extra['root_splits'] = [dict(feature=int(tree.feature_idx_array[0]),
+                                     threshold=float(tree.feature_threshold_array[0]))
+                                if tree.left_children[0] else None for tree in forest._trees]
+    if a.time_dfs_splits:
+        RandomClassifierTree._RandomClassifierTree__gini = gini
+        assert all(size > threshold for size in dfs_sizes)
+        extra['dfs_split_wall_seconds'] = sum(dfs_times)
+        extra['dfs_split_calls'] = len(dfs_sizes)
+        extra['dfs_min_node_samples'] = int(min(dfs_sizes)) if dfs_sizes else None
     if a.method == 'hybrid':
         assert forest._cuda_forest.bfs_threshold == threshold
         extra['gpu_trees'] = len(forest._cuda_forest._trees)
@@ -118,6 +186,10 @@ def main():
         extra['cpu_trees'] = 0
         extra['cpu_workers'] = 0
         extra['gpu_host_workers'] = 1
+        extra['bootstrap_mode'] = a.bootstrap_mode
+        extra['dfs_splitter'] = 'four_optimizations' if a.data_level_library else 'cudatree'
+        if a.data_level_library:
+            extra['data_level_device_input'] = a.data_level_device_input
         extra['timing_scope'] = 'fit wall time including fit_init/upload; excludes data loading, warmup and prediction'
     elif a.method == 'sklearn':
         assert len(forest.estimators_) == a.trees

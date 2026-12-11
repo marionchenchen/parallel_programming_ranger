@@ -41,6 +41,10 @@ classification = (root / "src/TreeClassification.cpp").read_text()
 classification = replace_once(classification,
     "nodeID >= last_left_nodeID && max_depth > 0 && depth >= max_depth",
     "(pp::depth_first() || nodeID >= last_left_nodeID) && max_depth > 0 && depth >= max_depth")
+classification = replace_once(classification,
+    "bool TreeClassification::findBestSplit(size_t nodeID, std::vector<size_t>& possible_split_varIDs) {",
+    "bool TreeClassification::findBestSplit(size_t nodeID, std::vector<size_t>& possible_split_varIDs) {\n"
+    "  pp::NativeSplitTimer split_timer(end_pos[nodeID] - start_pos[nodeID]);")
 cut = classification.index("void TreeClassification::findBestSplitValueSmallQ")
 classification_head, classification_tail = classification[:cut], classification[cut:]
 classification = replace_once(classification_head, "  // For all possible split variables\n  for (auto& varID : possible_split_varIDs) {\n    // Find best split value, if ordered consider all values as split values, else all 2-partitions",

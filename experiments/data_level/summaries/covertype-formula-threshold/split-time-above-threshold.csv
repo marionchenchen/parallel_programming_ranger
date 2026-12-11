@@ -1,0 +1,5 @@
+method,min_samples_exclusive,split_calls,seconds,measurement,timing_scope
+cudatree_gpu,37390,2560,2.433735320,instrumented rerun,DFS split search including candidate upload and result readback; excludes GPU partition
+ranger,37390,3763,50.315604594,instrumented rerun,native findBestSplit; excludes sample partition
+four_optimizations,37390,3763,4.253509352,original formula-threshold run,GPU splitter wall time; excludes ranger sample partition
+original_data_level,37390,3763,9.526433736,original formula-threshold run,GPU splitter wall time; excludes ranger sample partition

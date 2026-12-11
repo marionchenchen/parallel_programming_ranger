@@ -23,11 +23,39 @@ import time
 HERE = Path(__file__).resolve().parent
 
 
-def prepare_reference(compat_root=None):
+def retain_bootstrap_duplicates(code):
+    start = code.index('  def __init_bootstrap_kernel(')
+    end = code.index('  def _allocate_arrays(', start)
+    return code[:start] + '''  def __init_bootstrap_kernel(self):
+    self.bootstrap_expand = mk_kernel((dtype_to_ctype(self.dtype_indices),),
+                                      "bootstrap_expand", "bootstrap_expand.cu", "PPPI")
+
+  def _get_sorted_indices(self, sorted_indices):
+    if not self.bootstrap:
+      return self.sorted_indices_gpu.copy(), sorted_indices.shape[1]
+    external_draws = getattr(self, 'bootstrap_draws', None)
+    draws = (np.random.randint(0, self.stride, size=self.stride)
+             if external_draws is None else next(external_draws))
+    multiplicity = np.bincount(draws, minlength=self.stride).astype(np.uint32)
+    multiplicity_gpu = gpuarray.to_gpu(multiplicity)
+    indices = gpuarray.empty_like(self.sorted_indices_gpu)
+    self.bootstrap_expand.prepared_call((self.n_features, 1), (128, 1, 1),
+                                        multiplicity_gpu.ptr, self.sorted_indices_gpu.ptr,
+                                        indices.ptr, self.stride)
+    # Keep the counts buffer alive until the expansion has finished.
+    driver.Context.synchronize()
+    return indices, self.stride
+
+''' + code[end:]
+
+
+def prepare_reference(compat_root=None, *, bootstrap_mode='unique'):
     from lib2to3.refactor import RefactoringTool, get_fixers_from_package
 
     source = ROOT / "third_party/CudaTree/cudatree"
-    destination = (Path(compat_root) if compat_root is not None else HERE / "compat") / "cudatree"
+    with_replacement = bootstrap_mode == 'with-replacement'
+    default_root = HERE / ('compat/bootstrap-with-replacement' if with_replacement else 'compat')
+    destination = (Path(compat_root) if compat_root is not None else default_root) / "cudatree"
     destination.mkdir(parents=True, exist_ok=True)
     converter = RefactoringTool(get_fixers_from_package("lib2to3.fixes"))
     for path in source.glob("*.py"):
@@ -51,6 +79,21 @@ def prepare_reference(compat_root=None):
         if path.name == "datasource.py":
             code = code.replace("from sklearn.datasets import", "# from sklearn.datasets import")
             code = code.replace("import sklearn", "# import sklearn")
+        if with_replacement and path.name == 'random_forest.py':
+            code = retain_bootstrap_duplicates(code)
+        elif path.name == 'random_forest.py':
+            code = code.replace('      random_sample_idx = np.unique(np.random.randint(\n'
+                                '        0, self.stride, size = self.stride)).astype(self.dtype_indices)',
+                                '      external_draws = getattr(self, "bootstrap_draws", None)\n'
+                                '      draws = (np.random.randint(0, self.stride, size=self.stride)\n'
+                                '               if external_draws is None else next(external_draws))\n'
+                                '      random_sample_idx = np.unique(draws).astype(self.dtype_indices)')
+        if path.name == 'random_tree.py':
+            code = code.replace('  def __gini(self, n_samples, indices_offset, si_gpu_in):\n',
+                                '  def __gini(self, n_samples, indices_offset, si_gpu_in):\n'
+                                '    splitter = getattr(self.forest, "data_level_splitter", None)\n'
+                                '    if splitter is not None:\n'
+                                '      return splitter.split(self, n_samples, indices_offset, si_gpu_in)\n')
         code = re.sub(r'(\w+)\.get_texref\(([^)]+)\)', r'\1.get_global(\2)[0]', code)
         code = code.replace(
             "self.mark_table.bind_to_texref_ext(tex_ref)",
@@ -68,7 +111,24 @@ def prepare_reference(compat_root=None):
         code = code.replace("texture<char, 1> tex_mark;", "__device__ const unsigned char *tex_mark;")
         code = re.sub(r"tex1Dfetch\(tex_mark, ([^)]+)\)", r"tex_mark[\1]", code)
         code = code.replace("__shfl_up(", "__shfl_up_sync(__activemask(), ")
+        if with_replacement and path.name == 'dfs_module.cu':
+            # Equal feature values cannot straddle a split, so one occurrence can mark the whole group.
+            code = code.replace('for(int i = threadIdx.x; i < n_samples; i += blockDim.x)\n      if(i <= split_idx)',
+                                'for(int i = threadIdx.x; i < n_samples; i += blockDim.x)\n'
+                                '      if(i > 0 && sorted_indices[i] == sorted_indices[i - 1]) continue;\n'
+                                '      else if(i <= split_idx)')
+        if with_replacement and path.name == 'bfs_module.cu':
+            code = code.replace('    if(t <= reg_split)\n      mark_table',
+                                '    if(t > reg_start_idx && p_sorted_indices[offset + t] == '
+                                'p_sorted_indices[offset + t - 1]) continue;\n'
+                                '    if(t <= reg_split)\n      mark_table')
+            # With repeated IDs, a large BFS root can overflow 32-bit squared label counts.
+            for name in ('left_sqr_sum', 'right_sqr_sum_origin', 'right_sqr_sum'):
+                code = code.replace(f'int32_t {name}', f'int64_t {name}')
+            code = code.replace('int32_t temp = shared_count_total[i]', 'int64_t temp = shared_count_total[i]')
         (kernels / path.name).write_text(code)
+    if with_replacement:
+        (kernels / 'bootstrap_expand.cu').write_text((HERE / 'bootstrap_expand.cu').read_text())
     sys.path.insert(0, str(destination.parent))
     hybrid_source = ROOT / 'third_party/CudaTree/hybridforest'
     hybrid_destination = destination.parent / 'hybridforest'

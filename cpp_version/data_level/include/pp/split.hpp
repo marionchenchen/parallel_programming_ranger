@@ -27,6 +27,10 @@ struct Split {
   double threshold = 0, score = -1;
   Index left_size = 0;
 };
+struct DeviceSplit {
+  Split split;
+  double left_impurity = 0, right_impurity = 0;
+};
 struct Timings {
   std::size_t calls = 0;
   double upload_ms = 0, split_wall_ms = 0;
@@ -34,6 +38,8 @@ struct Timings {
   double transfer_ms = 0, count_ms = 0, sort_ms = 0, scan_ms = 0;
   double score_ms = 0, reduce_ms = 0;
   double queue_wait_ms = 0;
+  std::size_t sample_id_uploads = 0, sample_id_upload_bytes = 0, node_cache_hits = 0;
+  double node_partition_ms = 0;
 };
 // Maximizes sum_c(R_c^2)/n_right + sum_c(L_c^2)/n_left.
 // This is ranger's unweighted Gini split score (not the impurity decrease itself).
@@ -48,6 +54,18 @@ class CudaSplitter {
   CudaSplitter& operator=(const CudaSplitter&) = delete;
   // Concurrent callers share the resident dataset and serialize scratch use.
   Split split(const Node&);
+#ifdef PP_RANGER_FOUR_OPT_NODE_CACHE
+  // A worker's device ranges are valid only for the current ranger tree.
+  static void clear_ranger_node_ranges();
+  Split split_ranger_cached(const std::vector<std::size_t>& samples, std::size_t begin,
+                            std::size_t end, const std::vector<Index>& features,
+                            Index min_leaf, std::size_t threshold);
+#endif
+  // The caller owns the buffers on the current CUDA context. Host features
+  // mirror the GPU candidate list for rank dictionary and sort-width lookup.
+  // Available in the four-optimization CudaTree bridge build.
+  DeviceSplit split_device(const void* samples, bool wide_ids, Index n,
+                           const std::uint16_t* features_device, const std::vector<Index>& features);
   // Diagnostic: launches the same counting kernel used during split search.
   std::vector<Index> class_counts(const Node&);
   // Return a synchronized snapshot, safe while other threads perform splits.

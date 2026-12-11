@@ -24,6 +24,15 @@ void initialize_ranger(const ranger::Data&, const std::vector<unsigned int>&, st
 Split ranger_split(const std::vector<std::size_t>& samples, std::size_t begin, std::size_t end,
                    const std::vector<std::size_t>& features, unsigned int min_leaf);
 void print_metrics(double total_ms);
+struct NativeSplitTimer {
+  explicit NativeSplitTimer(std::size_t node_samples);
+  ~NativeSplitTimer();
+  NativeSplitTimer(const NativeSplitTimer&) = delete;
+  NativeSplitTimer& operator=(const NativeSplitTimer&) = delete;
+private:
+  std::size_t samples = 0;
+  std::chrono::steady_clock::time_point start;
+};
 struct GrowTimer {
   std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
   GrowTimer();

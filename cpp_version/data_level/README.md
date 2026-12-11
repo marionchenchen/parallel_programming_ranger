@@ -306,6 +306,23 @@ python experiments/data_level/preparation/benchmark_gpu_preparation.py --output 
 可用 `python cpp_version/data_level/tests/test_gpu_prepared_forest.py --binary build/data-level-ablation/pp_ranger_cli --output results/data_level/forest_gpu_prepare_check`
 驗證 DFS／BFS、單／多 workers 及混合 CPU／GPU 路由的 exact forest 與 OOB。
 
+原本逐 feature 的四項優化版可用 `PP_RF_BACKEND=cuda PP_RF_FOUR_OPT_NODE_CACHE=1` 啟用 GPU 節點快取。
+此模式使用同一個四項優化 splitter 與原有的 rank 準備。每個 worker 重用兩個 GPU 樣本緩衝區，讓 GPU partition 把仍會走 GPU 的子節點留在對應區間。
+CPU 仍執行 ranger 的原生節點分配。快取以單棵樹為有效範圍，保留 bootstrap 的重複樣本。
+`PP_METRICS` 記錄實際上傳次數與 bytes、快取命中、GPU partition 時間，以及含 CPU adapter、IDs 上傳和 GPU partition 的完整四項優化路徑時間。
+
+```bash
+cmake -S cpp_version/data_level -B build/data-level-four-node-cache -DCMAKE_BUILD_TYPE=Release \
+  -DPP_CUDA_SERIAL_FOUR_OPT=ON -DCMAKE_CUDA_ARCHITECTURES=75
+cmake --build build/data-level-four-node-cache --target pp_ranger_cli
+export CUDA_DEVICE_ORDER=PCI_BUS_ID
+export CUDA_VISIBLE_DEVICES="$(nvidia-smi -i 00000000:18:00.0 --query-gpu=uuid --format=csv,noheader)"
+python cpp_version/data_level/tests/test_gpu_prepared_forest.py --four-opt-cache \
+  --binary build/data-level-four-node-cache/pp_ranger_cli --output results/data_level/four-opt-node-cache-check
+python experiments/data_level/threshold/compare_four_opt_node_cache.py \
+  --binary build/data-level-four-node-cache/pp_ranger_cli --output results/data_level/four-opt-node-cache-rerun
+```
+
 另有三個針對 CPU 準備／H2D 的獨立實驗 backend，皆以原本四項全開、逐 feature 的算法為基礎，
 放在 `experiments/data_level/preparation/split_cuda_transfer.cu`，不包含 GPU rank preparation、resident IDs 或 features 平行：
 

@@ -1,0 +1,23 @@
+{
+  "binary": "/media/amazon/F/willi/PP/parallel_programming_ranger/build/data-level-four-node-cache/pp_ranger_cli",
+  "binary_sha256": "45aba6c1bef5dd957f0ebb2ebc2848158c576113cf173166acfc337f53423cb7",
+  "data": "/media/amazon/F/willi/PP/parallel_programming_ranger/data/table1/covertype/rows_581012.csv",
+  "data_sha256": "7c43e1e28d55bcd9d1db90c5e1a11b5e0a6c5b1340b376ff75395257f096baf5",
+  "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
+  "device": "NVIDIA GeForce RTX 2080 Ti, 00000000:18:00.0",
+  "thresholds": [
+    5000,
+    37390
+  ],
+  "cuda_visible_devices": "GPU-05c6b69b-d291-dc86-e5d2-c9f7fb06455d",
+  "cuda_device_order": "PCI_BUS_ID",
+  "trees": 100,
+  "mtry": 7,
+  "seed": 42,
+  "cpu_workers": 1,
+  "traversal": "dfs",
+  "bootstrap": true,
+  "pairs": 2,
+  "order": "upload first in odd pairs; resident first in even pairs",
+  "warmup_runs": 0
+}
