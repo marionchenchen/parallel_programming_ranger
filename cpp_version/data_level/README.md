@@ -129,6 +129,75 @@ CPU worker=1，比較純 ranger 與 10k／20k／30k 門檻，各跑 3 輪取平�
 
 Covertype 的 15 個門檻、四項優化與 CudaTree 純 GPU 重跑，見[實驗圖表與數據](../../experiments/data_level/README.md#gallery-1)。
 
+<a id="hybrid-split-api"></a>
+
+## 在自己的 hybrid 中呼叫四項優化的單節點 split
+
+自訂 C++ hybrid 可直接連結 `pp_split`，呼叫 [`pp::CudaSplitter::split()`](include/pp/split.hpp)。用完整資料建立一次 splitter，讓後續節點重用 GPU 上的資料。由呼叫端決定哪些節點走 CUDA，例如樣本數大於門檻才呼叫 `split()`，其餘走自己的 CPU splitter。Bootstrap、候選特徵抽樣、建立子節點和 OOB 都由呼叫端管理。
+
+### 建置與連結
+
+在自己的專案中放入以下 `CMakeLists.txt`。建置時開啟 `PP_CUDA_SERIAL_FOUR_OPT`，選用 Covertype 門檻實驗使用的逐特徵四項優化版。
+
+```cmake
+cmake_minimum_required(VERSION 3.25)
+project(hybrid_split_example LANGUAGES CXX)
+
+add_subdirectory("${RANGER_REPO}/cpp_version/data_level" data-level EXCLUDE_FROM_ALL)
+add_executable(hybrid_split main.cpp)
+target_compile_features(hybrid_split PRIVATE cxx_std_17)
+target_link_libraries(hybrid_split PRIVATE pp_split)
+```
+
+在同一個目錄存放下方的 `main.cpp`，再執行以下指令。把 `RANGER_REPO` 換成 checkout 根目錄的絕對路徑，並依 GPU 調整架構，例如 RTX 2080 Ti 用 `75`、RTX 3060 Laptop 用 `86`。
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+  -DRANGER_REPO=/path/to/parallel_programming_ranger \
+  -DPP_ENABLE_CUDA=ON -DPP_CUDA_SERIAL_FOUR_OPT=ON -DCMAKE_CUDA_ARCHITECTURES=75
+cmake --build build --target hybrid_split
+./build/hybrid_split
+```
+
+### 呼叫與使用結果
+
+```cpp
+#include <pp/split.hpp>
+#include <iostream>
+#include <vector>
+
+int main() {
+  const pp::Dataset dataset{4, 1, 2, {0.0, 1.0, 10.0, 11.0}, {0, 0, 1, 1}};
+  pp::CudaSplitter splitter(dataset);
+
+  // 此處代表 hybrid 已決定讓當前節點走 CUDA。
+  const pp::Node node{{0, 0, 2, 3}, {0}, 1};
+  const pp::Split best = splitter.split(node);
+  if (!best.valid) {
+    std::cout << "No valid split\n";
+    return 1;
+  }
+
+  std::vector<pp::Index> left, right;
+  for (pp::Index id : node.samples) {
+    const double value = dataset.x[best.feature * dataset.rows + id];
+    (value <= best.threshold ? left : right).push_back(id);
+  }
+  std::cout << "feature=" << best.feature << ", threshold=" << best.threshold
+            << ", left_size=" << left.size() << ", right_size=" << right.size() << '\n';
+}
+```
+
+範例輸出 `feature=0, threshold=5, left_size=2, right_size=2`。左子節點保留兩次出現的樣本 ID `0`。
+
+- `Dataset` 接受有限的有序數值特徵。以 column-major 儲存 `double`，即 `x[feature * rows + sample]`。每列有一個類別 ID，從 `0` 編到 `classes - 1`。
+- `Node` 接受 0-based 樣本 ID 和候選特徵 ID。保留放回抽樣造成的重複樣本。候選特徵順序用於同分判定。`min_leaf` 是每個子節點至少要有的樣本數，最小為 `1`。
+- `Split.valid` 為真時，`feature` 是原始資料的特徵 ID，`threshold` 是特徵值的切分點，`left_size` 是左側樣本數，包含重複項。左側條件為 `value <= threshold`。`score` 是用於最大化的 ranger Gini 分數 `sum(L_c²)/n_left + sum(R_c²)/n_right`。沒有符合限制的切分時，呼叫端依自己的停止規則處理。
+
+`split()` 每次接收 CPU 上的節點樣本 ID。若已有 GPU 緩衝區，可參考 [CudaTree GPU 直連版](../../experiments/data_level/cudatree/README.md) 與 [bridge 呼叫範例](../../experiments/data_level/cudatree/data_level_bridge.py)。
+該版本需另開 `PP_BUILD_CUDATREE_BRIDGE=ON`。呼叫 `split_device()` 時，傳入同一 CUDA context 上的節點 ID 指標和節點大小。`wide_ids` 為真時 ID 是 `uint32_t`，為假時是 `uint16_t`。GPU 候選特徵使用 `uint16_t`，並傳入順序一致的 CPU 候選特徵清單。
+回傳的 `DeviceSplit` 包含 `Split` 與左右子節點各自加權後的 Gini impurity。目前此路徑使用 `min_leaf=1`，節點樣本數須小於等於資料總列數。
+
 ## 單節點：ranger 原生 CPU 與 CUDA data-level
 
 只量測同一個節點尋找最佳 Gini split 的時間，不建立整棵樹或森林。

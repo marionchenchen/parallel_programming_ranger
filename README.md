@@ -30,6 +30,7 @@ python experiments/data_level/node_split/benchmark_node.py --dataset covertype -
 GPU 架構預設 `86`；其他硬體請調整 `cpp_version/data_level/CMakePresets.json`。缺少資料時訓練入口會下載指定資料集。資料放在 `data/table1/`，訓練與實驗輸出放在 `results/data_level/`。
 
 - [Data-level 操作與實作說明](cpp_version/data_level/README.md)
+- [在自己的 hybrid 中呼叫四項優化的單節點 split](cpp_version/data_level/README.md#hybrid-split-api)
 - [完整實驗圖集、摘要數據與重現方式](experiments/data_level/README.md)
 - [資料準備](data_prepare/README.md)
 - [搬移紀錄與對照](docs/data-level-migration.md)
