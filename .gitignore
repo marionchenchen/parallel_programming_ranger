@@ -5,8 +5,29 @@ ranger.Rcheck/
 *.Rproj
 .project
 .cproject
-docs
 ranger*.tar.gz
 ranger*.tgz
 revdep/*
 .vscode
+
+# Local builds, downloaded datasets and generated experiment outputs
+/build*/
+/data/
+/results/
+/plot/
+CMakeUserPresets.json
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.env
+.env.*
+/.aws/
+/.codex/
+/.agents/
+# Optional CudaTree comparison environments and generated compatibility copies
+/experiments/data_level/cudatree/build/
+/experiments/data_level/cudatree/data/
+/experiments/data_level/cudatree/env*/
+/experiments/data_level/cudatree/compat/
+/experiments/data_level/cudatree/pycuda-cache/

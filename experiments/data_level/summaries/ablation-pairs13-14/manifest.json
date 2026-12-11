@@ -1,0 +1,157 @@
+{
+  "status": "passed",
+  "variants": {
+    "original": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "workspace": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "blockscan": [
+      0,
+      1,
+      0,
+      0
+    ],
+    "rank": [
+      0,
+      0,
+      1,
+      0
+    ],
+    "histogram": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "workspace_blockscan": [
+      1,
+      1,
+      0,
+      0
+    ],
+    "workspace_blockscan_rank": [
+      1,
+      1,
+      1,
+      0
+    ],
+    "workspace_blockscan_histogram": [
+      1,
+      1,
+      0,
+      1
+    ],
+    "workspace_rank_histogram": [
+      1,
+      0,
+      1,
+      1
+    ],
+    "workspace_rank": [
+      1,
+      0,
+      1,
+      0
+    ],
+    "workspace_histogram": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "all": [
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "added_variants": {
+    "workspace_rank": [
+      1,
+      0,
+      1,
+      0
+    ],
+    "workspace_histogram": [
+      1,
+      0,
+      0,
+      1
+    ]
+  },
+  "base": "/home/willi/Codes/PP/results/node_ablation_20261211_3rounds_triples",
+  "base_manifest_sha256": "73d07ab936e9298f8e109c873dfc5e753594157be541b87648bec8cf8c3c778e",
+  "base_raw_sha256": "1b77ed89bc6dbf26257b456bc1080a26d958e154f7cf344b3f23889970216be6",
+  "dataset": "/home/willi/Codes/PP/data/table1/covertype/rows_581012.csv",
+  "data_sha256": "7c43e1e28d55bcd9d1db90c5e1a11b5e0a6c5b1340b376ff75395257f096baf5",
+  "reference_base": "/home/willi/Codes/PP/results/node_ablation_20261210_3rounds_mean",
+  "reference_raw_sha256": "60d586c0ad34f991f488a08e392ce7b2e8cd100d679b3216e753f68207ffd925",
+  "rounds": 3,
+  "repeats": 1,
+  "warmup": 5,
+  "mtry": 7,
+  "seed": 42,
+  "sizes": [
+    5000,
+    10000,
+    15000,
+    20000,
+    25000,
+    30000,
+    35000,
+    40000,
+    45000,
+    50000,
+    55000,
+    60000,
+    65000,
+    70000,
+    75000,
+    80000,
+    85000,
+    90000,
+    95000,
+    100000,
+    200000,
+    300000,
+    400000,
+    500000
+  ],
+  "statistics": "mean CUDA times across three rounds; original shared ranger mean retained for every curve",
+  "session_note": "previous configurations reused; only added combinations measured now; existing curves unchanged",
+  "binaries": {
+    "split_benchmark_ablation_workspace_rank": "928e052733301b23cf485e65c1f9a58a046ca39989cfacd324d47a88d9ee0552",
+    "split_tests_ablation_workspace_rank": "f4060048c4fd80598b75c19d5372cf83b9816aa8e94139f5d476e11606514e1f",
+    "split_benchmark_ablation_workspace_histogram": "0075cb6466d8cd7094c555bb1d6692c9dab51b1237d88408a8ebcab8d792a848",
+    "split_tests_ablation_workspace_histogram": "a148ef338e0fc6ab0e52d99572babf87ef069696007c5ba4fb53e8c6d7f28c92"
+  },
+  "execution_orders": [
+    [
+      "workspace_rank",
+      "workspace_histogram"
+    ],
+    [
+      "workspace_histogram",
+      "workspace_rank"
+    ],
+    [
+      "workspace_rank",
+      "workspace_histogram"
+    ]
+  ],
+  "resumed": true,
+  "reused_observations": 720,
+  "added_observations": 144,
+  "added_verified_pairs": 864,
+  "existing_curves_unchanged": true,
+  "candidate_features": "CPU baseline: ranger native findBestSplit (1 thread, normal SmallQ/LargeQ); dataset rows=581012, features=54, classes=7, candidate feature IDs=23 22 39 47 1 2 45 "
+}

@@ -1,0 +1,163 @@
+{
+  "status": "passed",
+  "variants": {
+    "original": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "workspace": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "blockscan": [
+      0,
+      1,
+      0,
+      0
+    ],
+    "rank": [
+      0,
+      0,
+      1,
+      0
+    ],
+    "histogram": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "workspace_blockscan": [
+      1,
+      1,
+      0,
+      0
+    ],
+    "workspace_blockscan_rank": [
+      1,
+      1,
+      1,
+      0
+    ],
+    "workspace_blockscan_histogram": [
+      1,
+      1,
+      0,
+      1
+    ],
+    "workspace_rank_histogram": [
+      1,
+      0,
+      1,
+      1
+    ],
+    "workspace_rank": [
+      1,
+      0,
+      1,
+      0
+    ],
+    "workspace_histogram": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "all_feature_parallel": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "all": [
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "added_variants": {
+    "all_feature_parallel": [
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "base": "/home/willi/Codes/PP/results/node_ablation_20261211_3rounds_pairs13_14",
+  "base_manifest_sha256": "b565ece2fc88c911c34546079a12e7b7e047e1ab009e599360906e3ea2bb7b01",
+  "base_raw_sha256": "0b3e576b40a691db45cbdb3b4825adfcb54c04d720ec9b9e6193acd070132cb0",
+  "dataset": "/home/willi/Codes/PP/data/table1/covertype/rows_581012.csv",
+  "data_sha256": "7c43e1e28d55bcd9d1db90c5e1a11b5e0a6c5b1340b376ff75395257f096baf5",
+  "reference_base": "/home/willi/Codes/PP/results/node_ablation_20261210_3rounds_mean",
+  "reference_raw_sha256": "60d586c0ad34f991f488a08e392ce7b2e8cd100d679b3216e753f68207ffd925",
+  "rounds": 3,
+  "repeats": 1,
+  "warmup": 5,
+  "mtry": 7,
+  "seed": 42,
+  "sizes": [
+    5000,
+    10000,
+    15000,
+    20000,
+    25000,
+    30000,
+    35000,
+    40000,
+    45000,
+    50000,
+    55000,
+    60000,
+    65000,
+    70000,
+    75000,
+    80000,
+    85000,
+    90000,
+    95000,
+    100000,
+    200000,
+    300000,
+    400000,
+    500000
+  ],
+  "statistics": "mean CUDA times across three rounds; original shared ranger mean retained for every curve",
+  "session_note": "previous configurations reused; only added combinations measured now; existing curves unchanged",
+  "binaries": {
+    "split_benchmark_ablation_all_feature_parallel": "982af8f5e190a0c8b59d8140fe55efbc54add29b43dd6c1f2e8fef928aa27426",
+    "split_tests_ablation_all_feature_parallel": "8ffba1a1dc3e61f37c7efb875719c9c762143254e02bf004ae42484cafc5fdc2"
+  },
+  "execution_orders": [
+    [
+      "all_feature_parallel"
+    ],
+    [
+      "all_feature_parallel"
+    ],
+    [
+      "all_feature_parallel"
+    ]
+  ],
+  "reused_observations": 864,
+  "added_observations": 72,
+  "added_verified_pairs": 432,
+  "existing_curves_unchanged": true,
+  "candidate_features": "CPU baseline: ranger native findBestSplit (1 thread, normal SmallQ/LargeQ); dataset rows=581012, features=54, classes=7, candidate feature IDs=23 22 39 47 1 2 45 ",
+  "feature_parallel": true,
+  "concurrency_scope": "one node at a time; one nonblocking CUDA stream per candidate feature, independent reusable CUB buffers; original feature-rank ties",
+  "extra_validation": {
+    "exhaustive_oracle_cases": 434,
+    "threaded_split_count_pairs": 192,
+    "threaded_modes": [
+      "overlapping streams",
+      "profiling"
+    ],
+    "compute_sanitizer_errors": 0
+  },
+  "measurement_caveat": "Round 3 at 400k and 500k has large latency spikes. All observations retained; means and sample standard deviations reported; no claim of a stable speedup over serial all-four."
+}

@@ -1,0 +1,24 @@
+{
+  "dataset": "/home/willi/Codes/PP/data/table1/covertype/rows_581012.csv",
+  "data_sha256": "7c43e1e28d55bcd9d1db90c5e1a11b5e0a6c5b1340b376ff75395257f096baf5",
+  "binary": "/home/willi/Codes/PP/build-PPfinal/pp_ranger_cli",
+  "binary_sha256": "314779e9c7abdb32f991ad5703ac1f96c2ca08a19939ad6e6a40e6c68d0f1491",
+  "samples": 581012,
+  "features": 54,
+  "trees": 100,
+  "mtry": 7,
+  "cpu_workers": 1,
+  "seed": 42,
+  "bootstrap": true,
+  "max_depth": 0,
+  "traversal": "dfs",
+  "oob": true,
+  "thresholds": [
+    200000,
+    300000,
+    400000,
+    500000
+  ],
+  "runs_per_threshold": 1,
+  "warmup_runs": 0
+}

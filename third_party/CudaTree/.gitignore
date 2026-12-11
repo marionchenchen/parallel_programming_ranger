@@ -1,0 +1,9 @@
+*.pyc
+*.tmp
+data
+build
+*egg-info
+dist
+TODO.txt
+*.c
+*.so

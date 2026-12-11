@@ -1,0 +1,20 @@
+{
+  "samples": 581012,
+  "features": 54,
+  "trees": 100,
+  "mtry": 8,
+  "threads": 8,
+  "seed": 42,
+  "bootstrap": true,
+  "dataset": "/home/willi/Codes/PP/data/table1/covertype/rows_581012.csv",
+  "dataset_sha256": "7c43e1e28d55bcd9d1db90c5e1a11b5e0a6c5b1340b376ff75395257f096baf5",
+  "cpu": "Intel Core i5-11300H (4 physical cores, 8 logical CPUs)",
+  "timing": "One formal fit per method after warmup; exclude CSV parsing, compilation, prediction, OOB evaluation and model serialization. Include per-fit preprocessing.",
+  "cpu_gpu": "Upstream hybridforest with sklearn CPU backend, 7 CPU workers + one GPU host worker.",
+  "caveats": [
+    "wiseRF 1.1 instead of paper 1.5.11.",
+    "CudaTree bootstrap discards repeated draw indices, unlike weighted bootstrap in sklearn/ranger.",
+    "CudaTree CPU helpers run as Python instead of original Parakeet JIT.",
+    "Same seed and mtry do not produce identical forests across implementations."
+  ]
+}

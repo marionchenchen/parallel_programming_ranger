@@ -1,0 +1,376 @@
+{
+  "source_images": 53,
+  "images": [
+    {
+      "source": "parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/threshold_comparison.png",
+      "image": "experiments/data_level/figures/experiments/hybrid-four-threshold/threshold_comparison.png",
+      "sha256": "73fba9585d819a5ae7c044539a5713eeba68eea34476be2c9058c9e1b1fbaaab",
+      "group": "hybrid-four-threshold",
+      "title": "四項優化＋ranger 與 CudaTree hybrid：15 個 threshold"
+    },
+    {
+      "source": "PPlocal/image.png",
+      "image": "experiments/data_level/figures/paper-datasets.png",
+      "sha256": "99bb2271fe486083e44811aae534d8ed5eb569a28f5f1fcb5c13f61e4f9df4f9",
+      "group": "paper-datasets",
+      "title": "論文資料集與本專案資料規模"
+    },
+    {
+      "source": "PPlocal/image-6.png",
+      "image": "experiments/data_level/figures/optimization-methods.png",
+      "sha256": "51068e4583be32bd7e6606597b009875430e35c9f624e0b975bf6b3846e5112b",
+      "group": "optimization-methods",
+      "title": "四項優化的設計"
+    },
+    {
+      "source": "PPlocal/reference/cudatree_implement/results/benchmark_floor_sqrt_3rounds/training_times.png",
+      "image": "experiments/data_level/figures/cudatree-training-three-rounds.png",
+      "sha256": "056510cd0e04a0027217ca1b908cedcfbcc2f46ff9dfb62884e57a032fdf3649",
+      "group": "benchmark-floor-sqrt-3rounds",
+      "title": "完整 Covertype、mtry=7、三輪平均"
+    },
+    {
+      "source": "PPlocal/reference/cudatree_implement/results/benchmark_worker1_3rounds/training_times.png",
+      "image": "experiments/data_level/figures/cudatree-training-worker1.png",
+      "sha256": "09c5e5296f8c4949268381399fbcb552dacdc0c4566ee0d764f92c83e260ace3",
+      "group": "benchmark-worker1-3rounds",
+      "title": "完整 Covertype、單一 CPU worker、三輪平均"
+    },
+    {
+      "source": "PPlocal/reference/cudatree_implement/results/benchmark_full/training_times.png",
+      "image": "experiments/data_level/figures/experiments/benchmark-full/training_times.png",
+      "sha256": "2c8ac652b8b25f98e02439eb0e92a436a659a94f2071e7c37ebf94453ddbed6a",
+      "group": "benchmark-full",
+      "title": "早期完整 Covertype、mtry=8"
+    },
+    {
+      "source": "PPlocal/reference/cudatree_implement/results/benchmark_smoke/training_times.png",
+      "image": "experiments/data_level/figures/experiments/benchmark-smoke/training_times.png",
+      "sha256": "3a6245304309fd5bf2a137885b4e1f214d3a74a486ccd7a3bc3de1c646109268",
+      "group": "benchmark-smoke",
+      "title": "早期 smoke test：10k rows、mtry=8"
+    },
+    {
+      "source": "PPlocal/reference/cudatree_implement/results/benchmark_floor_smoke/training_times.png",
+      "image": "experiments/data_level/figures/experiments/benchmark-floor-smoke/training_times.png",
+      "sha256": "5c18c3ed765b6ef289e93b4d572f20a1450589aeb8deaa727d2329d3d9747957",
+      "group": "benchmark-floor-smoke",
+      "title": "早期 smoke test：10k rows、mtry=7"
+    },
+    {
+      "source": "PPlocal/reference/cudatree_implement/results/data_level_threshold_worker1/threshold_table.png",
+      "image": "experiments/data_level/figures/experiments/threshold-three-rounds/threshold_table.png",
+      "sha256": "271c5beb5990a4bbb5253371917bcb2ea4bdbf32794b08f4c82f95a17986b29a",
+      "group": "threshold-three-rounds",
+      "title": "10k／20k／30k threshold：三輪比較"
+    },
+    {
+      "source": "PPlocal/reference/cudatree_implement/results/data_level_threshold_worker1/threshold_times.png",
+      "image": "experiments/data_level/figures/experiments/threshold-three-rounds/threshold_times.png",
+      "sha256": "548f6346bbe1570c5494a1d9d59edf7111b953461a0d070e7540d18eafb3fc94",
+      "group": "threshold-three-rounds",
+      "title": "10k／20k／30k threshold：三輪比較"
+    },
+    {
+      "source": "PPlocal/reference/cudatree_implement/results/data_level_sweep_5k_100k_worker1/ranger_comparison_line.png",
+      "image": "experiments/data_level/figures/experiments/threshold-5k-100k/ranger_comparison_line.png",
+      "sha256": "a8d8dd02281d569249eccc018d908ce90cb6d0801f4c05ef6f17089e3441012d",
+      "group": "threshold-5k-100k",
+      "title": "5k～100k、每 5k：單輪掃描"
+    },
+    {
+      "source": "PPlocal/reference/cudatree_implement/results/data_level_sweep_5k_100k_worker1/threshold_sweep.png",
+      "image": "experiments/data_level/figures/experiments/threshold-5k-100k/threshold_sweep.png",
+      "sha256": "df3fe50c9063177fde980b9faf5c873f490b79b3f3b0b2b12d1f028a6b9ead82",
+      "group": "threshold-5k-100k",
+      "title": "5k～100k、每 5k：單輪掃描"
+    },
+    {
+      "source": "PPlocal/image-1.png",
+      "image": "experiments/data_level/figures/experiments/threshold-5k-100k/image-1.png",
+      "sha256": "fe649d5e04906c67c65a1c72170cf51fad5543074c72e874d1d1a0dd067a0abc",
+      "group": "threshold-5k-100k",
+      "title": "5k～100k、每 5k：單輪掃描"
+    },
+    {
+      "source": "PPlocal/reference/cudatree_implement/results/data_level_extra_200k_500k_worker1/ranger_comparison_line.png",
+      "image": "experiments/data_level/figures/experiments/threshold-extended/ranger_comparison_line.png",
+      "sha256": "d87237525016f5e86a12de994d9ebe5dca5bb48cdb91523fcf4c46ad6b6fe193",
+      "group": "threshold-extended",
+      "title": "延伸 200k～500k，整合 ranger 基準"
+    },
+    {
+      "source": "PPlocal/image-2.png",
+      "image": "experiments/data_level/figures/threshold-training.png",
+      "sha256": "16e563c674628b36dcd59cc8e9e6876d2f2fe0f927ccc7a89ed90cde10c4a75f",
+      "group": "threshold-extended",
+      "title": "延伸 200k～500k，整合 ranger 基準"
+    },
+    {
+      "source": "PPlocal/image-3.png",
+      "image": "experiments/data_level/figures/node-split-comparison.png",
+      "sha256": "8e567faec80fa0479d09978e0be3a365b0e14c7e71e1003ce38054d72564a74e",
+      "group": "node-native-comparison",
+      "title": "原生 ranger 與 CUDA：單節點 split"
+    },
+    {
+      "source": "PPlocal/plot/node_benchmark.png",
+      "image": "experiments/data_level/figures/experiments/node-native-comparison/node_benchmark.png",
+      "sha256": "a88d621774d9ee90d844807a107aacf3cedf7464c0ccc35890410bdf51d7ec88",
+      "group": "node-native-comparison",
+      "title": "原生 ranger 與 CUDA：單節點 split"
+    },
+    {
+      "source": "PPlocal/results/node_optimization_comparison_20261210/covertype/comparison.png",
+      "image": "experiments/data_level/figures/experiments/node-optimization-covertype/comparison.png",
+      "sha256": "23e3690bcf8df979af40181fe43db8053588e0b9d8ff4090ed877b70e7f03031",
+      "group": "node-optimization-covertype",
+      "title": "Covertype：優化前後版本比較"
+    },
+    {
+      "source": "PPlocal/results/node_optimization_comparison_20261210/continuous/comparison.png",
+      "image": "experiments/data_level/figures/experiments/node-optimization-continuous/comparison.png",
+      "sha256": "6bb3ffc86a9f5d479fde174bc01d5ee8d0be32f9d78b6e3b7490e1eb67f97e38",
+      "group": "node-optimization-continuous",
+      "title": "Continuous 資料：優化前後版本比較"
+    },
+    {
+      "source": "PPlocal/results/node_ablation_20261210_single/latency.png",
+      "image": "experiments/data_level/figures/experiments/ablation-single/latency.png",
+      "sha256": "f6cd52ac536c5a16c9ccf06cc83d520dd8b4b7d4cabf440740e95fd8f44524e3",
+      "group": "ablation-single",
+      "title": "四項優化消融：單輪"
+    },
+    {
+      "source": "PPlocal/results/node_ablation_20261210_single/speedup.png",
+      "image": "experiments/data_level/figures/experiments/ablation-single/speedup.png",
+      "sha256": "b9711bc36f82eb3aa6f9ce2be60aa30399f3cceb74c22894019e4bf99d52450a",
+      "group": "ablation-single",
+      "title": "四項優化消融：單輪"
+    },
+    {
+      "source": "PPlocal/image-4.png",
+      "image": "experiments/data_level/figures/ablation-comparison.png",
+      "sha256": "7fc621fb6f6f253b397fefd2b23836457673465cf68147685f5ed8da17cb1834",
+      "group": "ablation-single",
+      "title": "四項優化消融：單輪"
+    },
+    {
+      "source": "PPlocal/results/node_ablation_20261210_3rounds_mean/latency.png",
+      "image": "experiments/data_level/figures/experiments/ablation-three-rounds/latency.png",
+      "sha256": "298ab7a4f385046e4d4959932848661d73b7a235e383ace21ad6970a1971ed58",
+      "group": "ablation-three-rounds",
+      "title": "四項優化消融：三輪平均"
+    },
+    {
+      "source": "PPlocal/results/node_ablation_20261210_3rounds_mean/speedup.png",
+      "image": "experiments/data_level/figures/experiments/ablation-three-rounds/speedup.png",
+      "sha256": "231bca1770ad153636584b3e987b3ce0e38c2d4ef426e811ee402dfc277b2f0b",
+      "group": "ablation-three-rounds",
+      "title": "四項優化消融：三輪平均"
+    },
+    {
+      "source": "PPlocal/image-5.png",
+      "image": "experiments/data_level/figures/ablation-three-rounds.png",
+      "sha256": "0c43c1b04c3e4a9dbb615fd06e18a37d7fd2471bc7ea8447b0147feb6e31825d",
+      "group": "ablation-three-rounds",
+      "title": "四項優化消融：三輪平均"
+    },
+    {
+      "source": "PPlocal/results/node_ablation_20261211_3rounds_plus12/latency.png",
+      "image": "experiments/data_level/figures/experiments/ablation-plus12/latency.png",
+      "sha256": "53d2c5abb16af516701f7bd16d563823aa0fc67845da9eabd5110f1540bfc443",
+      "group": "ablation-plus12",
+      "title": "加入 1＋2：workspace＋block scan"
+    },
+    {
+      "source": "PPlocal/results/node_ablation_20261211_3rounds_plus12/speedup.png",
+      "image": "experiments/data_level/figures/experiments/ablation-plus12/speedup.png",
+      "sha256": "469f9144d860b279b46a8831db9435764d89e8974c6629d442765babb1469e28",
+      "group": "ablation-plus12",
+      "title": "加入 1＋2：workspace＋block scan"
+    },
+    {
+      "source": "PPlocal/image-7.png",
+      "image": "experiments/data_level/figures/ablation-workspace-blockscan.png",
+      "sha256": "c37b30ff16f16cd5cc4b2051065be3ebfecce9cb5e0af11098b834698a6ba77a",
+      "group": "ablation-plus12",
+      "title": "加入 1＋2：workspace＋block scan"
+    },
+    {
+      "source": "PPlocal/results/node_ablation_20261211_3rounds_triples/latency.png",
+      "image": "experiments/data_level/figures/experiments/ablation-triples/latency.png",
+      "sha256": "bb96e8d9a675aa6a55ede00cde7bc70d5bb85a56df903f3e9551bd13fddeef15",
+      "group": "ablation-triples",
+      "title": "加入 1＋2＋3、1＋2＋4、1＋3＋4"
+    },
+    {
+      "source": "PPlocal/results/node_ablation_20261211_3rounds_triples/speedup.png",
+      "image": "experiments/data_level/figures/experiments/ablation-triples/speedup.png",
+      "sha256": "193867b538b794f3f977045b1aadacb8b90b1297cd76e922eb60893d1414593a",
+      "group": "ablation-triples",
+      "title": "加入 1＋2＋3、1＋2＋4、1＋3＋4"
+    },
+    {
+      "source": "PPlocal/image-8.png",
+      "image": "experiments/data_level/figures/ablation-three-optimizations.png",
+      "sha256": "9f6c177cd9646ad1d95537a000baa1430481e02ebd647ed5cf6fcd9f32937aee",
+      "group": "ablation-triples",
+      "title": "加入 1＋2＋3、1＋2＋4、1＋3＋4"
+    },
+    {
+      "source": "PPlocal/results/node_ablation_20261211_3rounds_pairs13_14/latency.png",
+      "image": "experiments/data_level/figures/experiments/ablation-pairs13-14/latency.png",
+      "sha256": "23293b64adeb40f9fc47ca98a45f196c82f6b7127921fcec36db83ca901601df",
+      "group": "ablation-pairs13-14",
+      "title": "加入 1＋3、1＋4"
+    },
+    {
+      "source": "PPlocal/results/node_ablation_20261211_3rounds_pairs13_14/speedup.png",
+      "image": "experiments/data_level/figures/experiments/ablation-pairs13-14/speedup.png",
+      "sha256": "eecd928266eab1fea0f03851403efb0e209ad350806a3c66477d333d083406cc",
+      "group": "ablation-pairs13-14",
+      "title": "加入 1＋3、1＋4"
+    },
+    {
+      "source": "PPlocal/results/node_ablation_20261211_with_cudatree/latency.png",
+      "image": "experiments/data_level/figures/experiments/ablation-with-cudatree/latency.png",
+      "sha256": "6567a4c9dbb3e11d34661cb950b2125ba987fc2951792907a4f0f4cfd5398ac6",
+      "group": "ablation-with-cudatree",
+      "title": "加入 CudaTree data-level 單節點比較"
+    },
+    {
+      "source": "PPlocal/results/node_ablation_20261211_with_cudatree/speedup.png",
+      "image": "experiments/data_level/figures/experiments/ablation-with-cudatree/speedup.png",
+      "sha256": "f2428d7aafd67c77860186b13c34994e99442ae6d1a893d8cee183179ae547c1",
+      "group": "ablation-with-cudatree",
+      "title": "加入 CudaTree data-level 單節點比較"
+    },
+    {
+      "source": "PPlocal/image-9.png",
+      "image": "experiments/data_level/figures/experiments/ablation-with-cudatree/image-9.png",
+      "sha256": "8bccb9a5b986341b0192b48af7722d219769cddc3c76f701cd86795fe80c7a07",
+      "group": "ablation-with-cudatree",
+      "title": "加入 CudaTree data-level 單節點比較"
+    },
+    {
+      "source": "PPlocal/image-10.png",
+      "image": "experiments/data_level/figures/ablation-cudatree.png",
+      "sha256": "bf1993dd7e44888f30eda5220aebf9e13fea7e47f5b2ec06ee468172d7af96f3",
+      "group": "ablation-with-cudatree",
+      "title": "加入 CudaTree data-level 單節點比較"
+    },
+    {
+      "source": "PPlocal/results/node_ablation_20261211_feature_parallel/latency.png",
+      "image": "experiments/data_level/figures/experiments/ablation-feature-parallel/latency.png",
+      "sha256": "25d85ef5c3d49533e31dc603e3a70d13af2c96c24e075244be267b4ef4e86d09",
+      "group": "ablation-feature-parallel",
+      "title": "四項優化＋同一 node 的 features 平行"
+    },
+    {
+      "source": "PPlocal/results/node_ablation_20261211_feature_parallel/speedup.png",
+      "image": "experiments/data_level/figures/experiments/ablation-feature-parallel/speedup.png",
+      "sha256": "176eceb89f081bb8fa6d0f1cc2ed5df5a826c6c98c04126c3601eb26f30e9c1a",
+      "group": "ablation-feature-parallel",
+      "title": "四項優化＋同一 node 的 features 平行"
+    },
+    {
+      "source": "PPlocal/results/node_ablation_20261211_feature_parallel_with_cudatree/latency.png",
+      "image": "experiments/data_level/figures/experiments/ablation-feature-parallel-cudatree/latency.png",
+      "sha256": "10f43cfda8bccfa1246046201be62cddf78960dab160cb9ef91096af24d92dff",
+      "group": "ablation-feature-parallel-cudatree",
+      "title": "Feature parallel 與 CudaTree 的完整比較"
+    },
+    {
+      "source": "PPlocal/results/node_ablation_20261211_feature_parallel_with_cudatree/speedup.png",
+      "image": "experiments/data_level/figures/experiments/ablation-feature-parallel-cudatree/speedup.png",
+      "sha256": "f5de44cb5836410060fb569e6b758b9e5830aab72d86e637a2d610359934c3cf",
+      "group": "ablation-feature-parallel-cudatree",
+      "title": "Feature parallel 與 CudaTree 的完整比較"
+    },
+    {
+      "source": "PPlocal/image-11.png",
+      "image": "experiments/data_level/figures/ablation-feature-parallel.png",
+      "sha256": "9f838967c7a2f40c073f61ffd4c55468920f709dd5e2655bf7eeb83e212a898d",
+      "group": "ablation-feature-parallel-cudatree",
+      "title": "Feature parallel 與 CudaTree 的完整比較"
+    },
+    {
+      "source": "PPlocal/results/node_gpu_prepare_20261211/initialization.png",
+      "image": "experiments/data_level/figures/experiments/gpu-preparation/initialization.png",
+      "sha256": "4760a55ee3a84b10db38e5eadb36dfb420c8ba585aff35fc931bc3fb333979e7",
+      "group": "gpu-preparation",
+      "title": "GPU preparation、resident IDs 與初始化"
+    },
+    {
+      "source": "PPlocal/results/node_gpu_prepare_20261211/latency.png",
+      "image": "experiments/data_level/figures/experiments/gpu-preparation/latency.png",
+      "sha256": "e13c4cd59b1b2a369c3ef122887593f4f92f00ac96d0dd21680beac00af13312",
+      "group": "gpu-preparation",
+      "title": "GPU preparation、resident IDs 與初始化"
+    },
+    {
+      "source": "PPlocal/results/node_gpu_prepare_20261211/lifecycle.png",
+      "image": "experiments/data_level/figures/experiments/gpu-preparation/lifecycle.png",
+      "sha256": "14f6bc9a1bf672b8aa82c77cf2ac89a98884803a3dd6dd07531628a3a5cc0c9d",
+      "group": "gpu-preparation",
+      "title": "GPU preparation、resident IDs 與初始化"
+    },
+    {
+      "source": "PPlocal/results/node_gpu_prepare_20261211/single_split.png",
+      "image": "experiments/data_level/figures/experiments/gpu-preparation/single_split.png",
+      "sha256": "b85ad17be4ba94cba4da045bac510926fc995e04b6f66c8499b9b8bcbb78e5db",
+      "group": "gpu-preparation",
+      "title": "GPU preparation、resident IDs 與初始化"
+    },
+    {
+      "source": "PPlocal/results/node_gpu_prepare_20261211/speedup.png",
+      "image": "experiments/data_level/figures/experiments/gpu-preparation/speedup.png",
+      "sha256": "aa7a1aeec26a4323c81323a6222c304a0eca495976d535ceaba0862a4cda3963",
+      "group": "gpu-preparation",
+      "title": "GPU preparation、resident IDs 與初始化"
+    },
+    {
+      "source": "PPlocal/image-12.png",
+      "image": "experiments/data_level/figures/experiments/gpu-preparation/image-12.png",
+      "sha256": "7c33cca7a96f343b24bfe15ede463346474048d2edc380be108863b330ee3e4d",
+      "group": "gpu-preparation",
+      "title": "GPU preparation、resident IDs 與初始化"
+    },
+    {
+      "source": "PPlocal/results/node_transfer_preparation_20261211/latency.png",
+      "image": "experiments/data_level/figures/experiments/transfer-preparation/latency.png",
+      "sha256": "e0383bd7a545a7255c8c5e8f0335bbe1f8e60b18533c6f7878836f746af3f7d5",
+      "group": "transfer-preparation",
+      "title": "Pinned buffer、GPU validation 與 plan cache"
+    },
+    {
+      "source": "PPlocal/results/node_transfer_preparation_20261211/speedup.png",
+      "image": "experiments/data_level/figures/experiments/transfer-preparation/speedup.png",
+      "sha256": "ac6d5c98978462ba094c4e0980272058d5e1ce94e79e327c2968ba7833a13012",
+      "group": "transfer-preparation",
+      "title": "Pinned buffer、GPU validation 與 plan cache"
+    },
+    {
+      "source": "PPlocal/results/node_transfer_preparation_20261211/focused/latency.png",
+      "image": "experiments/data_level/figures/experiments/transfer-focused/latency.png",
+      "sha256": "6b22a7acebe0d81d162162d490c6e1aabe3d9da85cbbc8e2dbaefd5fda1112d2",
+      "group": "transfer-focused",
+      "title": "傳輸優化：聚焦新版本與標準差"
+    },
+    {
+      "source": "PPlocal/results/node_transfer_preparation_20261211/focused/latency_with_std.png",
+      "image": "experiments/data_level/figures/experiments/transfer-focused/latency_with_std.png",
+      "sha256": "b9551ed0a284e2a02a2e40f11004d51be17a81ebbec7f0019a58ee63af06e813",
+      "group": "transfer-focused",
+      "title": "傳輸優化：聚焦新版本與標準差"
+    },
+    {
+      "source": "PPlocal/results/node_transfer_preparation_20261211/focused/speedup.png",
+      "image": "experiments/data_level/figures/experiments/transfer-focused/speedup.png",
+      "sha256": "c1dee93dfe6dc1426fa48a6c091d94605c723b1654115932f0308d46a83f3153",
+      "group": "transfer-focused",
+      "title": "傳輸優化：聚焦新版本與標準差"
+    }
+  ]
+}

@@ -1,80 +1,49 @@
-[![R-CMD-check](https://github.com/imbs-hl/ranger/workflows/R-CMD-check/badge.svg)](https://github.com/imbs-hl/ranger/actions)
-![CRAN Downloads month](https://cranlogs.r-pkg.org/badges/ranger?color=brightgreen)
-![CRAN Downloads overall](https://cranlogs.r-pkg.org/badges/grand-total/ranger?color=brightgreen)
-## ranger: A Fast Implementation of Random Forests
-Marvin N. Wright
+# Parallel Programming Ranger
 
-### Introduction
-ranger is a fast implementation of random forests (Breiman 2001) or recursive partitioning, particularly suited for high dimensional data. Classification, regression, and survival forests are supported. Classification and regression forests are implemented as in the original Random Forest (Breiman 2001), survival forests as in Random Survival Forests (Ishwaran et al. 2008). Includes implementations of extremely randomized trees (Geurts et al. 2006) and quantile regression forests (Meinshausen 2006).
+以 ranger 為基礎的 Random Forest 平行化專案。本分支為 `data-level`，從 `master` 建立；node-level 實作目前位於 `node-level` 分支。原版說明見 [README.ranger.md](README.ranger.md)。
 
-ranger is written in C++, but a version for R is available, too. We recommend to use the R version. It is easy to install and use and the results are readily available for further analysis. The R version is as fast as the standalone C++ version.
+## 目錄
 
-### Installation
-#### R version
-To install the ranger R package from CRAN, just run
-
-```R
-install.packages("ranger")
+```text
+cpp_version/data_level/       CUDA data-level 實作、建置、環境與測試
+experiments/data_level/       實驗程式、設置、完整圖集與數據摘要
+data_prepare/                共用資料下載與轉換工具
+third_party/CudaTree/        固定版本的外部參考實作（含授權）
+docs/                       Proposal、論文與研究筆記
+src/                        ranger 原始核心
+R/, man/, tests/             原版 R 套件與測試
+build/, data/, results/      本機產物，由 Git 忽略
 ```
 
-R version >= 3.1 is required. With recent R versions, multithreading on Windows platforms should just work. If you compile yourself, the new RTools toolchain is required.
+## 快速開始
 
-To install the development version from GitHub using `devtools`, run
-
-```R
-devtools::install_github("imbs-hl/ranger")
-```
-
-#### Standalone C++ version
-To install the C++ version of ranger in Linux or Mac OS X you will need a compiler supporting C++14 (i.e. gcc >= 5 or Clang >= 3.4) and Cmake. To build start a terminal from the ranger main directory and run the following commands
+以下從 repository 根目錄執行，使用 Linux／WSL、Conda 與 NVIDIA GPU。
 
 ```bash
-cd cpp_version
-mkdir build
-cd build
-cmake ..
-make
+conda env create -f cpp_version/data_level/environment.yml
+conda activate PPfinal
+(cd cpp_version/data_level && cmake --workflow --preset pp)
+python cpp_version/data_level/scripts/train.py --dataset covertype
+python experiments/data_level/node_split/benchmark_node.py --dataset covertype --sizes 3000 --repeats 31 --warmup 5
 ```
 
-After compilation there should be an executable called "ranger" in the build directory. 
+GPU 架構預設 `86`；其他硬體請調整 `cpp_version/data_level/CMakePresets.json`。缺少資料時訓練入口會下載指定資料集。資料放在 `data/table1/`，訓練與實驗輸出放在 `results/data_level/`。
 
-To run the C++ version in Microsoft Windows please cross compile or ask for a binary.
+- [Data-level 操作與實作說明](cpp_version/data_level/README.md)
+- [完整實驗圖集、摘要數據與重現方式](experiments/data_level/README.md)
+- [資料準備](data_prepare/README.md)
+- [搬移紀錄與對照](docs/data-level-migration.md)
+- [研究筆記](docs/data-level-notes.md)
 
-### Usage
-#### R version
-For usage of the R version see ?ranger in R. Most importantly, see the Examples section. As a first example you could try 
+## 驗證
 
-```R  
-ranger(Species ~ ., data = iris)
-```
-
-#### Standalone C++ version
-In the C++ version type 
+只有 CPU 的環境也可以建置與驗證；CUDA 測試會略過。
 
 ```bash
-./ranger --help 
+cmake -S cpp_version/data_level -B build/data-level-cpu -DPP_ENABLE_CUDA=OFF -DCMAKE_BUILD_TYPE=Release
+cmake --build build/data-level-cpu -j4
+ctest --test-dir build/data-level-cpu --output-on-failure
+python -m unittest discover -s cpp_version/data_level/tests -p 'test_*.py'
 ```
 
-for a list of commands. First you need a training dataset in a file. This file should contain one header line with variable names and one line with variable values per sample (numeric only). Variable names must not contain any whitespace, comma or semicolon. Values can be separated by whitespace, comma or semicolon but can not be mixed in one file. A typical call of ranger would be for example
-
-```bash
-./ranger --verbose --file data.dat --depvarname Species --treetype 1 --ntree 1000 --nthreads 4
-```
-
-If you find any bugs, or if you experience any crashes, please report to us. If you have any questions just ask, we won't bite. 
-
-Please cite our paper if you use ranger.
-
-### References
-* Wright, M. N. & Ziegler, A. (2017). ranger: A fast implementation of random forests for high dimensional data in C++ and R. J Stat Softw 77:1-17. https://doi.org/10.18637/jss.v077.i01.
-* Schmid, M., Wright, M. N. & Ziegler, A. (2016). On the use of Harrell's C for clinical risk prediction via random survival forests. Expert Syst Appl 63:450-459. https://doi.org/10.1016/j.eswa.2016.07.018.
-* Wright, M. N., Dankowski, T. & Ziegler, A. (2017). Unbiased split variable selection for random survival forests using maximally selected rank statistics. Stat Med 36:1272-1284. https://doi.org/10.1002/sim.7212.
-* Nembrini, S., König, I. R. & Wright, M. N. (2018). The revival of the Gini Importance? Bioinformatics. https://doi.org/10.1093/bioinformatics/bty373.
-* Breiman, L. (2001). Random forests. Mach Learn, 45:5-32. https://doi.org/10.1023/A:1010933404324.
-* Ishwaran, H., Kogalur, U. B., Blackstone, E. H., & Lauer, M. S. (2008). Random survival forests. Ann Appl Stat 2:841-860. https://doi.org/10.1097/JTO.0b013e318233d835.
-* Malley, J. D., Kruppa, J., Dasgupta, A., Malley, K. G., & Ziegler, A. (2012). Probability machines: consistent probability estimation using nonparametric learning machines. Methods Inf Med 51:74-81. https://doi.org/10.3414/ME00-01-0052.
-* Hastie, T., Tibshirani, R., Friedman, J. (2009). The Elements of Statistical Learning. Springer, New York. 2nd edition.
-* Geurts, P., Ernst, D., Wehenkel, L. (2006). Extremely randomized trees. Mach Learn 63:3-42. https://doi.org/10.1007/s10994-006-6226-1.
-* Meinshausen (2006). Quantile Regression Forests. J Mach Learn Res 7:983-999. http://www.jmlr.org/papers/v7/meinshausen06a.html.
-* Sandri, M. & Zuccolotto, P. (2008). A bias correction algorithm for the Gini variable importance measure in classification trees. J Comput Graph Stat, 17:611-628. https://doi.org/10.1198/106186008X344522.
-* Coppersmith D., Hong S. J., Hosking J. R. (1999). Partitioning nominal attributes in decision trees. Data Min Knowl Discov 3:197-217. https://doi.org/10.1023/A:1009869804967.
+Data-level 目前獨立建置，在 build 目錄產生 ranger overlay，直接讀取本 repo 的 ranger 核心。核心與共用 CLI 原始檔保留原樣；未來與 node-level 合併時，需另行整合兩種 backend 的介面。

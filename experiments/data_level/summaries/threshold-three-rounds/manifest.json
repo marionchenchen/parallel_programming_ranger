@@ -1,0 +1,20 @@
+{
+  "data": "/home/willi/Codes/PP/data/table1/covertype/rows_581012.csv",
+  "data_sha256": "7c43e1e28d55bcd9d1db90c5e1a11b5e0a6c5b1340b376ff75395257f096baf5",
+  "binary": "/home/willi/Codes/PP/build-PPfinal/pp_ranger_cli",
+  "binary_sha256": "669a844cabc482c5b9c65e97dc153c654a70ebc2c69c81d73b6321a91834a537",
+  "samples": 581012,
+  "features": 54,
+  "trees": 100,
+  "rounds": 3,
+  "seed": 42,
+  "mtry": 7,
+  "cpu_workers": 1,
+  "thresholds": [
+    10000,
+    20000,
+    30000
+  ],
+  "traversal": "dfs",
+  "bootstrap": true
+}
