@@ -127,6 +127,8 @@ CPU worker=1，比較純 ranger 與 10k／20k／30k 門檻，各跑 3 輪取平�
 主要時間使用 `grow_ms`，不含 CSV 讀取、全域前處理、初次 GPU upload、OOB 或模型輸出。
 每組結果還會記錄兩條路徑的搜尋次數及實際節點大小邊界，並核對完整森林 hash 一致。
 
+Covertype 的 15 個門檻、四項優化與 CudaTree 純 GPU 重跑，見[實驗圖表與數據](../../experiments/data_level/README.md#gallery-1)。
+
 ## 單節點：ranger 原生 CPU 與 CUDA data-level
 
 只量測同一個節點尋找最佳 Gini split 的時間，不建立整棵樹或森林。

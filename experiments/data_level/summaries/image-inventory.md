@@ -4,7 +4,7 @@
 
 | 原始來源（相對工作區） | Repository 圖片 | SHA256 |
 |---|---|---|
-| `parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/threshold_comparison.png` | [experiments/data_level/figures/experiments/hybrid-four-threshold/threshold_comparison.png](../figures/experiments/hybrid-four-threshold/threshold_comparison.png) | `73fba9585d819a5ae7c044539a5713eeba68eea34476be2c9058c9e1b1fbaaab` |
+| `parallel_programming_ranger/results/data_level/covertype-gpu-only/threshold_comparison.png` | [experiments/data_level/figures/experiments/covertype-gpu-only/threshold_comparison.png](../figures/experiments/covertype-gpu-only/threshold_comparison.png) | `3e27f433d97445e4a991b509c88343e6b57df94530100cec6653ed46bd709ce4` |
 | `PPlocal/image.png` | [experiments/data_level/figures/paper-datasets.png](../figures/paper-datasets.png) | `99bb2271fe486083e44811aae534d8ed5eb569a28f5f1fcb5c13f61e4f9df4f9` |
 | `PPlocal/image-6.png` | [experiments/data_level/figures/optimization-methods.png](../figures/optimization-methods.png) | `51068e4583be32bd7e6606597b009875430e35c9f624e0b975bf6b3846e5112b` |
 | `PPlocal/reference/cudatree_implement/results/benchmark_floor_sqrt_3rounds/training_times.png` | [experiments/data_level/figures/cudatree-training-three-rounds.png](../figures/cudatree-training-three-rounds.png) | `056510cd0e04a0027217ca1b908cedcfbcc2f46ff9dfb62884e57a032fdf3649` |

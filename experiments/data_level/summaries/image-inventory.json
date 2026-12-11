@@ -2,11 +2,11 @@
   "source_images": 53,
   "images": [
     {
-      "source": "parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/threshold_comparison.png",
-      "image": "experiments/data_level/figures/experiments/hybrid-four-threshold/threshold_comparison.png",
-      "sha256": "73fba9585d819a5ae7c044539a5713eeba68eea34476be2c9058c9e1b1fbaaab",
-      "group": "hybrid-four-threshold",
-      "title": "四項優化＋ranger 與 CudaTree hybrid：15 個 threshold"
+      "source": "parallel_programming_ranger/results/data_level/covertype-gpu-only/threshold_comparison.png",
+      "image": "experiments/data_level/figures/experiments/covertype-gpu-only/threshold_comparison.png",
+      "sha256": "3e27f433d97445e4a991b509c88343e6b57df94530100cec6653ed46bd709ce4",
+      "group": "covertype-gpu-only",
+      "title": "Covertype threshold sweep：CudaTree 純 GPU 實測"
     },
     {
       "source": "PPlocal/image.png",

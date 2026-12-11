@@ -56,7 +56,7 @@ experiments/data_level/
 | 完整森林對照 | 完整 Covertype、100 trees、mtry=7；worker=1 或多 worker | 各 3 輪；早期 smoke／mtry=8 設定見圖集 3 | 各方法的訓練時間，實際邊界見 report |
 | Threshold 三輪 | 10k／20k／30k、100 trees、mtry=7、worker=1 | 各 3 輪，平均與 sample SD | Forest grow（s） |
 | Threshold 掃描與延伸 | 5k～100k 每 5k；另加 200k／300k／400k／500k | 各 1 次正式森林 | grow／total（s）、GPU split calls |
-| 最新四項優化＋hybrid | 15 個 threshold、100 trees、mtry=7 | 各 1 次；hybrid 每門檻先暖機 1 棵樹；四項版無森林暖機 | 四項版 grow；hybrid fit 含初始化／upload（s） |
+| 四項優化＋CudaTree GPU threshold sweep | 15 個 threshold、100 trees、mtry=7 | 各 1 次；CudaTree 每門檻先暖機 1 棵樹；四項版無森林暖機 | 四項版 grow；CudaTree fit 含初始化／upload（s） |
 | 單節點優化前後 | Covertype／continuous；各自 sizes 見 manifest | 3 輪；每個大小暖機 5 次、正式 31 次 | Splitter host wall latency（ms） |
 | Ablation／feature parallel | 24 個大小：5k～100k 每 5k，加 200k／300k／400k／500k | 3 輪；每個大小每輪暖機 5 次、正式 1 次；另保留早期單輪版 | 初始化、rank preparation、初次 upload 之外的 split latency（ms） |
 | GPU preparation／H2D | 同一組 24 個大小，mtry=7 | 3 輪；每個大小每輪暖機 5 次、正式 1 次 | split、初始化及 lifecycle 分開呈現（ms） |
@@ -80,21 +80,21 @@ experiments/data_level/
 | 實驗主題 | 已完成的成果 |
 |---|---|
 | 完整森林 | CudaTree／hybrid／ranger 等方法；完整資料、worker=1 與多 worker、早期 smoke test |
-| Threshold | 10k／20k／30k 三輪；5k～500k 單輪；最新 15 個門檻的四項優化＋hybrid 比較 |
+| Threshold | 10k／20k／30k 三輪；5k～500k 單輪；最新 15 個門檻的四項優化＋CudaTree 純 GPU 比較 |
 | 單節點 | ranger 原生 splitter、CUDA，以及優化前後的平均／中位耗時 |
 | 消融 | 四項各別優化、兩項／三項組合、四項全開、CudaTree data-level、feature parallel |
 | GPU preparation | Host/resident IDs、partition 與 child searches、初始化成本 |
 | H2D 傳輸 | Pinned staging、GPU validation、plan cache 與誤差圖 |
 
-最新完整森林實驗使用 581,012 rows、54 features、100 trees、mtry=7、seed=42、bootstrap。四項優化最低觀測為 **5k／134.52 秒**，hybrid 為 **5k／55.46 秒**，新 ranger 基準為 **288.31 秒**。四項優化全數通過森林／OOB hash 與路由檢查。
+最新完整森林實驗使用 581,012 rows、54 features、100 trees、mtry=7、seed=42、bootstrap。本輪最低觀測值為四項優化 **5k／68.35 秒**、CudaTree 純 GPU **5k／47.93 秒**。同機原生 ranger 基準為 **122.03 秒**。
 
-單節點圖以 **ms** 計算 splitter latency；完整森林圖以 **s** 計算 grow 或 fit。hybrid 包含 fit_init/upload，並使用一個額外的 GPU host worker；其 threshold 控制 GPU DFS/BFS，並非 CPU/GPU 路由。跨輪數、mtry、worker 或計時邊界的數字請依各圖說明比較；最新單輪包含環境波動，最低觀測值不代表穩定的最優門檻。
+單節點圖以 **ms** 計算 splitter latency。完整森林圖以 **s** 計算 grow 或 fit。CudaTree 純 GPU 的 `fit` 包含初始化和上傳，每個門檻量一次。
 
 原始 logs、逐次量測與模型驗證紀錄仍保留在本機來源目錄；這裡保存成果圖片與小型摘要。舊 manifest 內的絕對路徑代表當時來源，不能當作搬移後的重現指令。
 
 | 圖集分類 | 內容 |
 |---|---|
-| [圖集 1：最新成果](#gallery-1) | 四項優化＋ranger 與 CudaTree hybrid：15 個 threshold |
+| [圖集 1：最新成果](#gallery-1) | 四項優化＋ranger 與 CudaTree 純 GPU 重跑 |
 | [圖集 2：背景與方法](#gallery-2) | 論文資料集與本專案資料規模、四項優化的設計 |
 | [圖集 3：完整森林與 CudaTree 對照](#gallery-3) | 完整 Covertype、mtry=7、三輪平均、完整 Covertype、單一 CPU worker、三輪平均、早期完整 Covertype、mtry=8、早期 smoke test：10k rows、mtry=8、早期 smoke test：10k rows、mtry=7 |
 | [圖集 4：依節點大小切換 CPU/GPU](#gallery-4) | 10k／20k／30k threshold：三輪比較、5k～100k、每 5k：單輪掃描、延伸 200k～500k，整合 ranger 基準 |
@@ -107,35 +107,41 @@ experiments/data_level/
 
 ## 圖集 1：最新成果
 
-### 四項優化＋ranger 與 CudaTree hybrid：15 個 threshold
+### Covertype threshold sweep：CudaTree 純 GPU 重跑
 
-2026-12-11 完成。門檻為 **5、10、20、30、40、50、60、70、80、90、100、200、300、400、500k**；每種方法各量一次 100-tree forest，合計 30 次，再量一次 ranger 基準。保留舊 data-level 曲線。四項優化的模型、OOB hash 與 GPU/ranger split 次數均驗證通過。
+本輪於 2026-12-11 完成 **30 組門檻量測**（四項優化與 CudaTree 純 GPU 各 15 組）及 **1 組原生 ranger 基準**。本輪最低觀測值為四項優化 **5k／68.35 秒**、CudaTree 純 GPU **5k／47.93 秒**。同機原生 ranger 基準為 **122.03 秒**。
 
-**計時拆解與目前不能下的結論**
+![Covertype threshold sweep：四項優化與 CudaTree 純 GPU 的實測結果](figures/experiments/covertype-gpu-only/threshold_comparison.png)
 
-原版曲線為歷史量測，四項優化為新 build 的另一次量測，不是同期配對的消融比較。模型與 split 次數一致只能證明工作結果／搜尋數相同，不能保證其他區段的 wall time 相同。15 個選定門檻的 GPU splitter 累積計時皆下降，但部分總 grow time 增加，差異主要落在 `grow − split_wall` 的餘額。
+量測使用 Intel Core i9-10900X、單張 NVIDIA GeForce RTX 2080 Ti（PCI `18:00.0`、SM 75）、NVIDIA driver `575.57.08`、CUDA Toolkit `11.7.99`。四項版為 GCC 9.4 Release build。CudaTree 使用 Python 3.9.12、NumPy 1.21.5 和 PyCUDA 2025.1.2。兩種方法依門檻交替先後順序並依序執行。
 
-以 100k 為例（秒）：
+每個門檻使用完整 Covertype（581,012 筆、54 個特徵）、100 棵樹、`mtry=7`、bootstrap、`seed=42`，正式量一次。四項優化與原生 ranger 使用一個 CPU tree worker，計時為 `Forest::grow`。四項版在 `node_samples > threshold` 時走 GPU splitter，其餘節點走原生 ranger splitter。
 
-| 項目 | 歷史原版 | 四項優化 |
-|---|---:|---:|
-| 建樹前 rank preparation（排除於 grow） | 0.00 | 1.15 |
-| GPU splitter host wall time（包含 split 內的 host／transfer／GPU 成本） | 41.23 | 30.22 |
-| grow 減去 splitter 計時的餘額 | 114.58 | 237.71 |
-| Forest grow | 155.81 | 267.93 |
+CudaTree 每組實測皆為 **GPU 100 棵／CPU 0 棵**。門檻控制 GPU 的 DFS／BFS，主機端負責協調與資料處理。每組先暖機一棵 GPU 樹，正式 `fit` 計時包含初始化和資料上傳。
 
-餘額包含原生 CPU split、partition、adapter 準備、等待與其他未獨立計時成本，**不是直接量到的 CPU split 時間**。新增 rank preparation 在 grow 外，也不足以解釋餘額增加約 123 秒。記憶體／快取、系統負載、版本或計時差異皆待排查，不能僅憑低 GPU 時脈快照判定原因；目前不能用這張疊圖證明優化使整體變慢。要確認端到端收益，需以同一版 ranger core 建置兩個 splitter、同期交替量測並獨立記錄 CPU split／partition／adapter 時間。
+| 門檻 | 歷史 data-level grow（秒） | 四項優化 grow（秒） | CudaTree 純 GPU fit（秒） | GPU split 呼叫次數（四項優化） |
+|---:|---:|---:|---:|---:|
+| 5k | 286.98 | 68.35 | 47.93 | 22,764 |
+| 10k | 217.35 | 68.52 | 51.28 | 12,345 |
+| 20k | 185.75 | 73.48 | 54.13 | 6,632 |
+| 30k | 172.28 | 75.77 | 53.28 | 4,632 |
+| 40k | 169.23 | 77.82 | 53.34 | 3,543 |
+| 50k | 172.72 | 79.89 | 53.71 | 2,943 |
+| 60k | 169.00 | 81.10 | 54.46 | 2,546 |
+| 70k | 160.80 | 82.62 | 54.42 | 2,257 |
+| 80k | 151.88 | 83.48 | 57.11 | 2,025 |
+| 90k | 151.67 | 83.68 | 55.50 | 1,851 |
+| 100k | 155.81 | 85.37 | 55.92 | 1,673 |
+| 200k | 183.74 | 91.87 | 60.83 | 881 |
+| 300k | 189.42 | 98.58 | 66.06 | 510 |
+| 400k | 197.08 | 102.33 | 77.85 | 362 |
+| 500k | 217.23 | 106.49 | 78.50 | 266 |
 
-逐門檻拆解：[timing_diagnosis.csv](summaries/hybrid-four-threshold/timing_diagnosis.csv)。
+原圖的 data-level 曲線與 **259.82 秒** ranger 基準為歷史量測。新舊批次使用不同硬體，且 ranger `grow` 和 CudaTree `fit` 的計時邊界不同。表中各點只量一次。
 
-原始來源：`parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/`。
+四項優化的森林與 OOB SHA256、兩條 split 路徑的呼叫次數均與歷史紀錄一致，各門檻的節點路由邊界也通過驗證。純 GPU 路徑完成每組樹數、門檻與訓練樣本預測檢查。
 
-摘要與數據：[comparison.csv](summaries/hybrid-four-threshold/comparison.csv) · [comparison_all_methods.csv](summaries/hybrid-four-threshold/comparison_all_methods.csv) · [completion.json](summaries/hybrid-four-threshold/completion.json) · [final_verification.json](summaries/hybrid-four-threshold/final_verification.json) · [input_validation.json](summaries/hybrid-four-threshold/input_validation.json) · [manifest.json](summaries/hybrid-four-threshold/manifest.json) · [report.md](summaries/hybrid-four-threshold/report.md) · [summary.json](summaries/hybrid-four-threshold/summary.json)
-
-**原圖、四項優化與 CudaTree hybrid 的最終比較**
-
-![四項優化＋ranger 與 CudaTree hybrid：15 個 threshold：原圖、四項優化與 CudaTree hybrid 的最終比較](figures/experiments/hybrid-four-threshold/threshold_comparison.png)
-
+[逐門檻 CSV](summaries/covertype-gpu-only/comparison_all_methods.csv) · [實驗報告](summaries/covertype-gpu-only/report.md) · [設定與輸入雜湊](summaries/covertype-gpu-only/manifest.json) · [驗證摘要](summaries/covertype-gpu-only/final_verification.json) · [純 GPU 重跑指令](#cudatree-gpu-only-sweep)
 
 <a id="gallery-2"></a>
 
@@ -559,7 +565,7 @@ CudaTree 的獨立量測合併到既有消融曲線；保留 speedup、latency�
 
 ## 驗證實驗與未產圖項目
 
-Split oracle、threshold routing、完整森林／OOB 等價性、thread／edge cases 與 compute-sanitizer 屬於正確性檢查，不另外製造效能圖。驗證快照：[最新完整森林](summaries/hybrid-four-threshold/final_verification.json)、[舊優化的 forest manifest](summaries/forest-validation/manifest.json)、[CudaTree 單節點成功紀錄](summaries/cudatree-node-passed/manifest.json)。
+Split oracle、threshold routing、完整森林／OOB 等價性、thread／edge cases 與 compute-sanitizer 屬於正確性檢查，不另外製造效能圖。驗證快照：[最新完整森林](summaries/covertype-gpu-only/final_verification.json)、[舊優化的 forest manifest](summaries/forest-validation/manifest.json)、[CudaTree 單節點成功紀錄](summaries/cudatree-node-passed/manifest.json)。
 
 CudaTree 單節點的前兩次嘗試標示 failed；後續 `cudatree_node_20261211_retry2` 標示 passed，成功結果已整合在 CudaTree／feature-parallel 圖中。失敗紀錄不當作成功的效能觀測。
 
@@ -660,6 +666,24 @@ CudaTree 每個門檻有一棵暖機樹，正式計時是一次 100-tree `fit`�
 data-level 計時是 `Forest::grow`，不含全域前處理、初次 upload、OOB、模型輸出。
 因此圖表明列不同計時範圍，不把兩條曲線的比值解釋為相同演算法的加速比。
 全部結果皆為單次觀測，沒有誤差棒，不宣稱找出統計上最優門檻。
+
+<a id="cudatree-gpu-only-sweep"></a>
+
+### CudaTree 純 GPU threshold sweep 重跑
+
+先在可執行 `nvidia-smi` 的環境完成上方的四項優化版建置，以及 [CudaTree Python 環境](cudatree/README.md) 的設定。RTX 2080 Ti 建置時在 CMake preset 指令加上 `-DCMAKE_CUDA_ARCHITECTURES=75`。從 repository 根目錄執行：
+
+```bash
+python data_prepare/prepare_benchmark_datasets.py --datasets covertype --sizes 0
+PYTHONPATH=experiments/data_level/cudatree python -c 'from benchmark import prepare_data; prepare_data()'
+python experiments/data_level/threshold/compare_hybrid_four.py \
+  --cudatree-gpu-only \
+  --cudatree-python experiments/data_level/cudatree/env/bin/python \
+  --output results/data_level/covertype-gpu-only
+```
+
+多 GPU 主機可用 `CUDA_DEVICE_ORDER=PCI_BUS_ID` 和 `CUDA_VISIBLE_DEVICES` 指定單張 GPU，並在續跑時使用相同設定。
+重跑使用已收錄的歷史曲線，並以輸入雜湊、森林與 OOB 雜湊、split 呼叫次數及節點路由驗證四項優化版。驗證後的實測 CSV、摘要及 PNG／SVG／PDF 會產生於輸出目錄。`--render-only` 可用已完成的量測重新繪圖。
 
 ## 實驗資料
 

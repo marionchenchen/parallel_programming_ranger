@@ -112,7 +112,13 @@ def main():
         extra['gpu_host_workers'] = 1
         extra['timing_scope'] = 'fit wall time, including fit_init/upload and CPU/GPU scheduling; excludes CSV/NPY loading, warmup and prediction'
     elif a.method == 'gpu':
+        assert forest.bfs_threshold == threshold
         assert len(forest._trees) == a.trees
+        extra['gpu_trees'] = len(forest._trees)
+        extra['cpu_trees'] = 0
+        extra['cpu_workers'] = 0
+        extra['gpu_host_workers'] = 1
+        extra['timing_scope'] = 'fit wall time including fit_init/upload; excludes data loading, warmup and prediction'
     elif a.method == 'sklearn':
         assert len(forest.estimators_) == a.trees
     elif a.method == 'wiserf':
