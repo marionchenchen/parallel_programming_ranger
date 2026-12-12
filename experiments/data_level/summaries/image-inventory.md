@@ -1,13 +1,15 @@
 # 實驗圖片來源清單
 
-共 58 張圖，包含歷史截圖、實驗輸出及由量測資料繪製的比較圖。同張圖的 SVG／PDF 另存格式不重複計入。
+共 60 張圖，包含歷史截圖、實驗輸出及由量測資料繪製的比較圖。同張圖的 SVG／PDF 另存格式不重複計入。
 
 | 原始來源（相對工作區） | Repository 圖片 | SHA256 |
 |---|---|---|
-| `parallel_programming_ranger/results/data_level/covertype-formula-threshold/formula_threshold_comparison.png` | [experiments/data_level/figures/experiments/covertype-formula-threshold/formula_threshold_comparison.png](../figures/experiments/covertype-formula-threshold/formula_threshold_comparison.png) | `38ec27b186d11046e3ec0f8a00a03e8c4b99e9efb2232c41d8c49b3fe39b6a61` |
-| [實測 CSV](covertype-formula-threshold/split-time-above-threshold.csv) | [experiments/data_level/figures/experiments/covertype-formula-threshold/split-time-above-threshold.png](../figures/experiments/covertype-formula-threshold/split-time-above-threshold.png) | `3ca28ae9b56d757116e1d68d4d86cb398989e8078b3fe9f29b234cd48304f3a8` |
+| `parallel_programming_ranger/results/data_level/covertype-formula-threshold-gpu-preparation/formula_threshold_comparison.png` | [experiments/data_level/figures/experiments/covertype-formula-threshold/formula_threshold_comparison.png](../figures/experiments/covertype-formula-threshold/formula_threshold_comparison.png) | `6f93e4a743f7d1699f0b470e628c56e68b1f1016ffc64f449d996ddc5deac951` |
+| [實測 CSV](covertype-formula-threshold/split-time-above-threshold.csv) | [experiments/data_level/figures/experiments/covertype-formula-threshold/split-time-above-threshold.png](../figures/experiments/covertype-formula-threshold/split-time-above-threshold.png) | `174a27645026dba8a00a97ea04e9860ac5972226c2f7fa8987bf53d5253d8ab4` |
+| `parallel_programming_ranger/results/data_level/covertype-cudatree-formula-confirmation/cudatree_37390_comparison.png` | [experiments/data_level/figures/experiments/covertype-formula-threshold/cudatree_37390_comparison.png](../figures/experiments/covertype-formula-threshold/cudatree_37390_comparison.png) | `ca3f47945eaf419e2a47d0c7dec315e544100d2c4e5b981574bdb129e15d56ec` |
 | `parallel_programming_ranger/results/data_level/covertype-gpu-preparation-plots/threshold_comparison.png` | [experiments/data_level/figures/experiments/covertype-gpu-only/threshold_comparison.png](../figures/experiments/covertype-gpu-only/threshold_comparison.png) | `7af1d68a10c0c340f13f1679986ee789b8e08dfc36f2b71e4eb89626c251f31b` |
 | `parallel_programming_ranger/results/data_level/covertype-gpu-preparation-plots/gpu_split_times.png` | [experiments/data_level/figures/experiments/covertype-gpu-only/gpu_split_times.png](../figures/experiments/covertype-gpu-only/gpu_split_times.png) | `b961aa995ee763fd6a6b5976812f864fd4df45da6f7a7206a77d0d1a736f57b4` |
+| `parallel_programming_ranger/results/data_level/covertype-cudatree-init-profile/cudatree_5k_comparison.png` | [experiments/data_level/figures/experiments/covertype-gpu-only/cudatree_5k_comparison.png](../figures/experiments/covertype-gpu-only/cudatree_5k_comparison.png) | `bc70c3fa0b6cc83be32e8ff47ef377f40af6cfa4bf3e9a82654aaed83bb8845f` |
 | `PPlocal/image.png` | [experiments/data_level/figures/paper-datasets.png](../figures/paper-datasets.png) | `99bb2271fe486083e44811aae534d8ed5eb569a28f5f1fcb5c13f61e4f9df4f9` |
 | `PPlocal/image-6.png` | [experiments/data_level/figures/optimization-methods.png](../figures/optimization-methods.png) | `51068e4583be32bd7e6606597b009875430e35c9f624e0b975bf6b3846e5112b` |
 | `PPlocal/reference/cudatree_implement/results/benchmark_floor_sqrt_3rounds/training_times.png` | [experiments/data_level/figures/cudatree-training-three-rounds.png](../figures/cudatree-training-three-rounds.png) | `056510cd0e04a0027217ca1b908cedcfbcc2f46ff9dfb62884e57a032fdf3649` |

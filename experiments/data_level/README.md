@@ -93,7 +93,7 @@ README 展示主要實驗結果。完整圖檔與歷史截圖存放在 `figures/
 
 | 圖集分類 | 內容 |
 |---|---|
-| [圖集 1：最新成果](#gallery-1) | 公式門檻四方法長條圖、15 門檻同機比較 |
+| [圖集 1：最新成果](#gallery-1) | 公式門檻五方法長條圖、15 門檻同機比較 |
 | [圖集 2：背景與方法](#gallery-2) | 論文資料集與本專案資料規模、四項優化的設計 |
 | [圖集 3：完整森林與 CudaTree 對照](#gallery-3) | 完整 Covertype、mtry=7、三輪平均，包含多 worker 與單一 CPU worker 的結果 |
 | [圖集 6：優化消融與 feature parallel](#gallery-6) | 三張 Speedup 圖：完整比較、四種方法、四種方法加上四項個別優化 |
@@ -102,15 +102,17 @@ README 展示主要實驗結果。完整圖檔與歷史截圖存放在 `figures/
 
 ## 圖集 1：最新成果
 
-### Covertype 公式門檻：四種方法各跑一輪
+### Covertype 公式門檻：五種方法各跑一輪
 
 以 `c=7`（類別數）、`n=581012`（訓練筆數）、`f=7`（每個 split 的候選特徵數，也就是 `mtry`）代入 `3702 + 1.58c + 0.0577n + 21.84f`。結果為 **37,390.3324**，整數門檻為 **37,390**。
 
-![Covertype 四種方法在樣本數大於 37,390 的節點上的 split 累計耗時](figures/experiments/covertype-formula-threshold/split-time-above-threshold.png)
+![Covertype 五種方法在樣本數大於 37,390 的節點上的 split 累計耗時](figures/experiments/covertype-formula-threshold/split-time-above-threshold.png)
 
 長條圖只計入樣本數 **> 37,390** 的節點，縱軸是最佳 split 搜尋的累計秒數。原生 ranger 與 CudaTree 沿用相同資料及訓練設定各補量一輪，兩個 Data-level 版本使用原輪次紀錄。原生 ranger 與兩個 Data-level 版本各量到 **3,763** 次 split，原生 ranger 的森林 SHA256 與原輪次相同。CudaTree 依自己的分裂規則量到 **2,560** 次 DFS split，各長條是各自森林的累計耗時。計時排除節點分區與整體初始化。補量時原生 ranger 的完整 grow 為 119.27 秒，原輪次為 121.24 秒。 [門檻以上的拆分計時 CSV](summaries/covertype-formula-threshold/split-time-above-threshold.csv)
 
-![Covertype 公式門檻下四種方法的耗時長條圖](figures/experiments/covertype-formula-threshold/formula_threshold_comparison.png)
+CudaTree GPU 準備版用 GPU 建立全資料的精確特徵 ranks，再用既有 GPU 節點索引與候選特徵緩衝區直接呼叫四項優化 DFS splitter。補量一輪共 **2,560** 次 DFS split，累計 **1.67 秒**，原版 CudaTree 的相同次數累計 **2.43 秒**。
+
+![Covertype 公式門檻下五種方法的完整訓練耗時長條圖](figures/experiments/covertype-formula-threshold/formula_threshold_comparison.png)
 
 | 方法 | 實測秒數 | 計時範圍 |
 |---|---:|---|
@@ -118,8 +120,9 @@ README 展示主要實驗結果。完整圖檔與歷史截圖存放在 `figures/
 | 原生 ranger | 121.24 | `Forest::grow` |
 | Data-level 四項優化＋ranger | 77.44 | `Forest::grow` |
 | 原始 Data-level（未優化）＋ranger | 82.84 | `Forest::grow` |
+| CudaTree＋四項優化，GPU 準備 | 52.68 | `fit`，含初始化、GPU rank 準備與資料上傳 |
 
-四種方法使用完整 Covertype、100 棵樹、`mtry=7`、bootstrap、`seed=42`。CPU 為 Intel Core i9-10900X，GPU 為一張 RTX 2080 Ti（PCI `18:00.0`）。CudaTree 先暖機一棵 GPU 樹，正式量測為 GPU 100 棵、CPU 0 棵，門檻控制 GPU DFS／BFS。原生 ranger 與兩個 data-level 版本均使用單一 CPU tree worker，並略過 OOB 計算。
+五種方法使用完整 Covertype、100 棵樹、`mtry=7`、bootstrap、`seed=42`。CPU 為 Intel Core i9-10900X，GPU 為一張 RTX 2080 Ti（PCI `18:00.0`）。兩個 CudaTree 版本均使用去重 bootstrap，先暖機一棵 GPU 樹，正式量測為 GPU 100 棵、CPU 0 棵，門檻控制 GPU DFS／BFS。原生 ranger 與兩個 data-level 版本均使用單一 CPU tree worker，並略過 OOB 計算。
 
 兩個 data-level 版本均對節點筆數 **> 37,390** 使用 data-level GPU split，其餘使用 ranger 原生 split。實測 GPU split 共 **3,763** 次，原生 split 共 **1,262,449** 次。送往 GPU 的最小節點有 **37,393** 筆，送往 ranger 的最大節點有 **37,385** 筆。原始 data-level 版使用原始逐特徵 splitter，四項優化全部關閉。此組在前三組完成後補跑，沿用同一張 GPU 與訓練設定。兩個 data-level 版本的 split 呼叫次數與節點路由邊界一致，森林 SHA256 也與原生 ranger 相同。
 
@@ -134,6 +137,44 @@ python experiments/data_level/threshold/compare_formula_threshold.py \
   --cudatree-python experiments/data_level/cudatree/env/bin/python \
   --output results/data_level/covertype-formula-threshold-reproduction
 ```
+
+補量 CudaTree GPU 準備版時，先建置 [GPU rank 準備的 bridge](#補量-gpu-準備版本)，並選取原始量測的 CUDA 裝置。以下將補量和重繪結果輸出到獨立目錄。
+
+```bash
+export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=1
+python experiments/data_level/threshold/compare_formula_threshold.py \
+  --cudatree-python experiments/data_level/cudatree/env/bin/python \
+  --gpu-prepared-library build/data-level-four-gpu-prep-bridge/libcudatree_data_level.so \
+  --output results/data_level/covertype-formula-threshold-gpu-preparation
+```
+
+<a id="cudatree-threshold-bar-comparison"></a>
+
+### CudaTree 長條比較：5k 與 37,390
+
+兩張圖從左到右呈現完整 `fit`、`fit_init()` 初始化，以及樣本數大於門檻的 DFS split 搜尋累計時間。中間欄已包含在左欄，金色部分是替換版額外建立 data-level splitter 的時間，包含資料格式轉換、上傳、GPU 特徵 rank 準備及同步。
+
+![Covertype 5k 門檻下兩個 CudaTree 版本的完整 fit、初始化和 DFS 搜尋時間](figures/experiments/covertype-gpu-only/cudatree_5k_comparison.png)
+
+![Covertype 37,390 門檻下兩個 CudaTree 版本的完整 fit、初始化和 DFS 搜尋時間](figures/experiments/covertype-formula-threshold/cudatree_37390_comparison.png)
+
+每根長條的完整 `fit`、初始化與 DFS 搜尋取自同一次執行，均使用同一張 RTX 2080 Ti。5k 的兩版共用同一份去重 bootstrap 抽樣清單，37,390 顯示最新一對複驗，沿用公式門檻實驗的去重模式和 seed。完整 `fit` 含初始化與建樹，讀檔、暖機和訓練後預測在計時範圍之外。原本的單輪量測仍可在同機 sweep 和公式門檻的 CSV 查看。
+
+首次初始化補量時，額外的 data-level 建置在兩個門檻都約 **0.25 秒**。37,390 的完整 `fit` 當時多 **0.47 秒**，其中初始化多 **0.26 秒**、DFS 搜尋少 **0.68 秒**，兩個計時區段之外合計多 **0.89 秒**。其餘時間包含 GPU BFS、節點分區及其他工作。5k 的 DFS 搜尋省下 **2.74 秒**，完整 `fit` 快 **2.61 秒**。
+
+[初始化補量 CSV](summaries/covertype-cudatree-init-profile/initialization_profile.csv) · [量測設定](summaries/covertype-cudatree-init-profile/manifest.json)
+
+重跑可在 CudaTree worker 加 `--time-fit-init --time-dfs-splits`。將兩個門檻的原版與替換版 JSON 命名為 `5000_original.json`、`5000_optimized.json`、`37390_original.json`、`37390_optimized.json`，再用 `python experiments/data_level/threshold/render_cudatree_init_profile.py --source <量測目錄> --output <圖表輸出目錄>` 重繪。若 37,390 使用另一對複驗，另加 `--formula-rerun <複驗目錄>`，該目錄內使用 `original.json` 和 `optimized.json`。
+
+#### 37,390 的完整 fit 差異複驗
+
+在同一張 GPU 另跑四對，交替執行順序。兩對量完整階段，一對只量初始化與 DFS，另一對再拆 BFS 的 CPU 工作與 GPU kernels。四項優化版四對的完整 `fit` 分別少 **1.14、0.81、0.70、0.83 秒**。每對額外建立 data-level splitter 花 **0.24–0.25 秒**，DFS 搜尋省 **0.65–0.69 秒**。先前單輪中完整 `fit` 增加 **0.47 秒**的結果沒有重現。
+
+最新一對在同一張卡依原版、四項優化版的順序各跑一次，完整 `fit` 為 **53.86 → 51.67 秒**，初始化為 **2.19 → 2.62 秒**，其中額外建立 data-level splitter 花 **0.37 秒**。兩版各做 **2,560** 次 DFS 搜尋，累計時間為 **2.34 → 1.68 秒**。完整 `fit` 少 **2.20 秒**，其中直接量到的 DFS 搜尋少 **0.66 秒**。這一對的初始化比前幾對久，整體差距也受其他階段的時間影響。 [最新複驗 CSV](summaries/covertype-cudatree-init-profile/formula_confirmation.csv) · [量測設定](summaries/covertype-cudatree-init-profile/formula_confirmation_manifest.json)
+
+三對有階段剖析的量測產生相同的森林雜湊，BFS 批次、節點數及樣本處理量也相同。BFS 細分量測的兩個主要 GPU kernels 合計約 **9.86 → 9.84 秒**，CPU BFS 佇列處理則為 **21.86 → 21.50 秒**。這次可確認初始化成本與 DFS 收益的量級。原本較慢的那一輪只有初始化和 DFS 的計時，無法回推當時的 BFS 或其他階段各花多久。
+
+在 CudaTree worker 加 `--profile-fit-phases` 可量測各階段，`--profile-bfs-stages` 會另記錄 BFS 的 CPU 佇列時間及搜尋、重排 kernel 的 GPU 時間。 [階段剖析 CSV](summaries/covertype-cudatree-init-profile/phase_comparison.csv) · [較輕計時對照](summaries/covertype-cudatree-init-profile/phase_light_control.csv) · [量測設定](summaries/covertype-cudatree-init-profile/phase_manifest.json)
 
 <a id="covertype-same-machine"></a>
 
@@ -190,6 +231,8 @@ GPU 準備的三個版本各完成 15 組量測，共 **45 組**。
 [GPU 準備量測設定（ranger）](summaries/covertype-same-machine/ranger_gpu_prep_manifest.json) · [GPU 準備量測設定（CudaTree）](summaries/covertype-same-machine/cudatree_gpu_prep_manifest.json)
 
 <!-- END GPU PREPARATION RESULTS -->
+
+[5k 與 37,390 的 CudaTree 長條比較](#cudatree-threshold-bar-comparison)
 
 #### 只計算門檻以上的 split 搜尋
 

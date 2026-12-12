@@ -3,3 +3,4 @@ cudatree_gpu,37390,2560,2.433735320,instrumented rerun,DFS split search includin
 ranger,37390,3763,50.315604594,instrumented rerun,native findBestSplit; excludes sample partition
 four_optimizations,37390,3763,4.253509352,original formula-threshold run,GPU splitter wall time; excludes ranger sample partition
 original_data_level,37390,3763,9.526433736,original formula-threshold run,GPU splitter wall time; excludes ranger sample partition
+cudatree_data_level_gpu_prep,37390,2560,1.6690526884049177,instrumented GPU-prepared run,GPU-direct DFS split search including child impurity; excludes GPU partition

@@ -3,3 +3,4 @@ cudatree_gpu,37390,51.91891045682132,fit including initialization/upload,,
 ranger,,121.235325547,Forest::grow,0,1266212
 four_optimizations,37390,77.43811801599999,Forest::grow,3763,1262449
 original_data_level,37390,82.840446348,Forest::grow,3763,1262449
+cudatree_data_level_gpu_prep,37390,52.683763578534126,fit including GPU ranks and initialization/upload,,

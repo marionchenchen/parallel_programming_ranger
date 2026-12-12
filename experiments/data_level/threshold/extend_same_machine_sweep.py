@@ -329,6 +329,7 @@ def render(source, output, split_profile=None, bootstrap_profile=None, replaceme
         fig.savefig(destination/f'threshold_comparison.{extension}', dpi=180)
     plt.close(fig)
     render_split_times(destination, split_rows, plt, bootstrap_mode, partial)
+    render_cudatree_5k(destination, rows, split_rows, plt)
     if bootstrap_profile:
         combined_manifest = dict(manifest, cudatree_bootstrap_mode=bootstrap_mode,
              cudatree_profile=str(bootstrap_profile.resolve()), ranger_split_profile=str(split_profile.resolve()),
@@ -429,6 +430,56 @@ def render_split_times(output, rows, plt, bootstrap_mode, partial=False):
     fig.tight_layout(rect=(0, .07, 1, 1))
     for extension in ('png', 'svg', 'pdf'):
         fig.savefig(output/f'gpu_split_times.{extension}', dpi=180)
+    plt.close(fig)
+
+
+def render_cudatree_5k(output, rows, split_rows, plt):
+    methods = ('cudatree_unique_control', 'cudatree_data_level_gpu_prep')
+    fits = {row['method']: row for row in rows if row['threshold'] in (5000, '5000')}
+    searches = {row['method']: row for row in split_rows if row['threshold'] in (5000, '5000')}
+    if any(method not in fits or method not in searches for method in methods):
+        return
+
+    render_cudatree_pair(output/'cudatree_5k_comparison.png', 5000,
+        [float(fits[method]['seconds']) for method in methods],
+        [float(searches[method]['split_wall_seconds']) for method in methods],
+        [int(searches[method]['split_calls']) for method in methods],
+        'RTX 2080 Ti · 100 trees · shared deduplicated bootstrap draws · one run per method', plt)
+
+
+def render_cudatree_pair(path, threshold, fit_seconds, split_seconds, split_calls, note, plt, setup=None):
+    labels = ('Original CudaTree', 'CudaTree + four optimizations\nGPU ranks and direct DFS')
+    colors = ('#75839a', '#503184')
+    threshold_label = f'{threshold // 1000}k' if threshold % 1000 == 0 else f'{threshold:,}'
+    panels = [('Full fit', fit_seconds), (f'DFS split search above {threshold_label}', split_seconds)]
+    if setup:
+        init_seconds, extra_seconds = setup
+        panels.insert(1, ('Initialization within fit', init_seconds))
+    fig, axes = plt.subplots(1, len(panels), figsize=(15 if setup else 11, 3.6), sharey=True)
+    for ax, (title, values) in zip(axes, panels):
+        bars = ax.barh(labels, values, color=colors, height=.46)
+        ax.bar_label(bars, labels=[f'{value:.2f} s' for value in values], padding=5)
+        if setup and ax is axes[1]:
+            ax.barh(labels, extra_seconds,
+                    left=[total - extra for total, extra in zip(init_seconds, extra_seconds)],
+                    color='#eea34a', height=.46)
+        ax.set_title(title)
+        ax.set_xlim(0, max(values) * 1.24)
+        ax.set_xlabel('Seconds')
+        ax.grid(axis='x', alpha=.18)
+        ax.set_axisbelow(True)
+        ax.spines[['top', 'right', 'left']].set_visible(False)
+        ax.tick_params(axis='y', length=0)
+    axes[0].invert_yaxis()
+    fig.suptitle(f'Covertype · CudaTree at threshold {threshold:,}', fontsize=14)
+    if setup:
+        fig.text(.5, .135, f'Gold: additional data-level setup {extra_seconds[1]:.2f} s',
+                 ha='center', fontsize=9)
+    fig.text(.5, .085, note, ha='center', fontsize=9)
+    fig.text(.5, .035, f'DFS searches: {split_calls[0]:,} original and {split_calls[1]:,} four optimizations',
+             ha='center', fontsize=9)
+    fig.tight_layout(rect=(0, .18 if setup else .15, 1, .92))
+    fig.savefig(path, dpi=180)
     plt.close(fig)
 
 

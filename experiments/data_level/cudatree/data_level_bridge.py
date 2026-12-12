@@ -1,6 +1,7 @@
 """Expose the compiled four-optimization splitter to CudaTree's DFS path."""
 
 import ctypes
+from time import perf_counter
 
 import numpy as np
 from pycuda import driver as cuda
@@ -58,7 +59,7 @@ class DataLevelSplitter:
         return left.value, right.value, feature.value, left_size.value - 1
 
 
-def forest_with_data_level(base, library_path, device_input=False):
+def forest_with_data_level(base, library_path, device_input=False, setup_timings=None):
     library = ctypes.CDLL(library_path)
     library.pp_cudatree_create.argtypes = [RealArray, IndexArray, Size, Size, Index]
     library.pp_cudatree_create.restype = Handle
@@ -77,8 +78,14 @@ def forest_with_data_level(base, library_path, device_input=False):
         def fit_init(self, samples, target):
             super().fit_init(samples, target)
             if self.use_data_level:
+                if setup_timings is not None:
+                    cuda.Context.synchronize()
+                    started = perf_counter()
                 self.data_level_splitter = DataLevelSplitter(library, self.samples, self.target, self.n_labels,
                                                             device_input)
+                if setup_timings is not None:
+                    cuda.Context.synchronize()
+                    setup_timings['data_level_init_seconds'] = perf_counter() - started
 
         def fit(self, samples, target, bfs_threshold=None):
             self.data_level_splitter = None

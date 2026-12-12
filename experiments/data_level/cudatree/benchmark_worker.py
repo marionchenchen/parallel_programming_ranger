@@ -29,11 +29,20 @@ def main():
     p.add_argument('--data-level-library', help='Replace CudaTree DFS Gini with the four-optimization GPU splitter')
     p.add_argument('--data-level-device-input', action='store_true', help='Pass CudaTree device buffers to the splitter')
     p.add_argument('--time-dfs-splits', action='store_true')
+    p.add_argument('--time-fit-init', action='store_true', help='Profile synchronized GPU fit initialization')
+    p.add_argument('--profile-fit-phases', action='store_true', help='Profile GPU training phases and workload counts')
+    p.add_argument('--profile-bfs-stages', action='store_true', help='Also time BFS kernels and CPU queue processing')
     p.add_argument('--data-dir', default='data')
     p.add_argument('--output', required=True)
     a = p.parse_args()
+    if a.profile_bfs_stages:
+        a.profile_fit_phases = True
+    if a.profile_fit_phases:
+        a.time_fit_init = a.time_dfs_splits = True
     if a.time_dfs_splits and a.method != 'gpu':
         p.error('--time-dfs-splits requires --method gpu')
+    if a.time_fit_init and a.method != 'gpu':
+        p.error('--time-fit-init requires --method gpu')
     if a.bootstrap_mode == 'with-replacement' and a.method != 'gpu':
         p.error('--bootstrap-mode with-replacement requires --method gpu')
     if (a.bootstrap_draws_dir or a.data_level_library) and a.method != 'gpu':
@@ -70,6 +79,7 @@ def main():
             p.error('--bfs-threshold must be positive')
         threshold = a.bfs_threshold
     extra = {}
+    setup_timings = {} if a.time_fit_init else None
     if a.method == 'wiserf':
         from PyWiseRF import WiseRF
         factory = lambda trees: WiseRF(n_estimators=trees, max_features=a.mtry,
@@ -90,7 +100,7 @@ def main():
         if a.data_level_library:
             from data_level_bridge import forest_with_data_level
             RandomForestClassifier = forest_with_data_level(RandomForestClassifier, a.data_level_library,
-                                                           a.data_level_device_input)
+                                                           a.data_level_device_input, setup_timings)
         version = 'CudaTree 0.6 with Python 3 / CUDA 12 compatibility patches'
         # Warm a full-size tree so uint32-index kernels and all dataset-specific
         # modules are compiled before formal timing, as in upstream benchmarks.
@@ -117,6 +127,26 @@ def main():
         del warmup
     np.random.seed(a.seed)
     forest = factory(a.trees)
+    phase_profile = None
+    if a.profile_fit_phases:
+        from cudatree import RandomClassifierTree
+        from fit_phase_profile import FitPhaseProfile
+        phase_profile = FitPhaseProfile(forest, RandomClassifierTree, cuda, np, a.profile_bfs_stages)
+    if setup_timings is not None:
+        setup_timings.clear()
+        fit_init = forest.fit_init
+
+        def timed_fit_init(samples, target):
+            cuda.Context.synchronize()
+            started = clock()
+            result = fit_init(samples, target)
+            cuda.Context.synchronize()
+            setup_timings['fit_init_seconds'] = clock() - started
+            if phase_profile is not None:
+                phase_profile.install_partition_timers()
+            return result
+
+        forest.fit_init = timed_fit_init
     if a.bootstrap_draws_dir:
         digest = hashlib.sha256()
         draws = []
@@ -158,6 +188,11 @@ def main():
     else:
         forest.fit(x, y)
     seconds = clock()-start
+    if phase_profile is not None:
+        extra['fit_phases'] = phase_profile.results()
+    if setup_timings is not None:
+        setup_timings.setdefault('data_level_init_seconds', 0.0)
+        extra.update(setup_timings)
     if a.bootstrap_draws_dir:
         assert next(forest.bootstrap_draws, None) is None, 'Not all prescribed bootstrap draws were used'
         extra['root_splits'] = [dict(feature=int(tree.feature_idx_array[0]),

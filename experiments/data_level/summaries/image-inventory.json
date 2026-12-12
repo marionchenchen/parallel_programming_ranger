@@ -1,19 +1,26 @@
 {
-  "source_images": 58,
+  "source_images": 60,
   "images": [
     {
-      "source": "parallel_programming_ranger/results/data_level/covertype-formula-threshold/formula_threshold_comparison.png",
+      "source": "parallel_programming_ranger/results/data_level/covertype-formula-threshold-gpu-preparation/formula_threshold_comparison.png",
       "image": "experiments/data_level/figures/experiments/covertype-formula-threshold/formula_threshold_comparison.png",
-      "sha256": "38ec27b186d11046e3ec0f8a00a03e8c4b99e9efb2232c41d8c49b3fe39b6a61",
+      "sha256": "6f93e4a743f7d1699f0b470e628c56e68b1f1016ffc64f449d996ddc5deac951",
       "group": "covertype-formula-threshold",
-      "title": "Covertype 公式門檻：四種方法各跑一輪"
+      "title": "Covertype 公式門檻：五種方法各跑一輪"
     },
     {
       "source": "parallel_programming_ranger/experiments/data_level/summaries/covertype-formula-threshold/split-time-above-threshold.csv",
       "image": "experiments/data_level/figures/experiments/covertype-formula-threshold/split-time-above-threshold.png",
-      "sha256": "3ca28ae9b56d757116e1d68d4d86cb398989e8078b3fe9f29b234cd48304f3a8",
+      "sha256": "174a27645026dba8a00a97ea04e9860ac5972226c2f7fa8987bf53d5253d8ab4",
       "group": "covertype-formula-threshold",
-      "title": "Covertype 公式門檻以上的四方法 split 累計耗時"
+      "title": "Covertype 公式門檻以上的五方法 split 累計耗時"
+    },
+    {
+      "source": "parallel_programming_ranger/results/data_level/covertype-cudatree-formula-confirmation/cudatree_37390_comparison.png",
+      "image": "experiments/data_level/figures/experiments/covertype-formula-threshold/cudatree_37390_comparison.png",
+      "sha256": "ca3f47945eaf419e2a47d0c7dec315e544100d2c4e5b981574bdb129e15d56ec",
+      "group": "covertype-formula-threshold",
+      "title": "Covertype 37,390 原版 CudaTree 與四項優化"
     },
     {
       "source": "parallel_programming_ranger/results/data_level/covertype-gpu-preparation-plots/threshold_comparison.png",
@@ -28,6 +35,13 @@
       "sha256": "b961aa995ee763fd6a6b5976812f864fd4df45da6f7a7206a77d0d1a736f57b4",
       "group": "covertype-same-machine",
       "title": "Covertype 門檻以上 split 搜尋：含 data level 替代的 CudaTree"
+    },
+    {
+      "source": "parallel_programming_ranger/results/data_level/covertype-cudatree-init-profile/cudatree_5k_comparison.png",
+      "image": "experiments/data_level/figures/experiments/covertype-gpu-only/cudatree_5k_comparison.png",
+      "sha256": "bc70c3fa0b6cc83be32e8ff47ef377f40af6cfa4bf3e9a82654aaed83bb8845f",
+      "group": "covertype-gpu-only",
+      "title": "Covertype 5k 原版 CudaTree 與四項優化"
     },
     {
       "source": "PPlocal/image.png",
