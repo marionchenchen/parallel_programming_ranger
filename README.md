@@ -2,11 +2,17 @@
 
 以 ranger 為基礎的 Random Forest 平行化專案。本分支為 `data-level`，從 `master` 建立；node-level 實作目前位於 `node-level` 分支。原版說明見 [README.ranger.md](README.ranger.md)。
 
+## Covertype 實驗
+
+- [跑正式實驗或 smoke 測試](experiment.md)。從環境安裝、選 GPU、執行腳本到回傳結果，都在這份交接文件。
+- [查看已發布的圖表和數據](experiments/data_level/README.md#gallery-1)。重跑的完整輸出留在本機 `results/data_level/`，發布的圖表和 CSV 整理到 `experiments/data_level/`。
+
 ## 目錄
 
 ```text
 cpp_version/data_level/       CUDA data-level 實作、建置、環境與測試
-experiments/data_level/       實驗程式、設置、完整圖集與數據摘要
+experiment.md                組員跑實驗的步驟、輸出位置與回傳清單
+experiments/data_level/       實驗程式、已發布的圖集與數據摘要
 data_prepare/                共用資料下載與轉換工具
 third_party/CudaTree/        固定版本的外部參考實作（含授權）
 docs/                       Proposal、論文與研究筆記
@@ -17,7 +23,7 @@ build/, data/, results/      本機產物，由 Git 忽略
 
 ## 快速開始
 
-以下從 repository 根目錄執行，使用 Linux／WSL、Conda 與 NVIDIA GPU。
+以下是單次訓練與單節點測試的指令，從 repository 根目錄執行，使用 Linux／WSL、Conda 與 NVIDIA GPU。
 
 ```bash
 conda env create -f cpp_version/data_level/environment.yml
@@ -31,7 +37,6 @@ GPU 架構預設 `86`；其他硬體請調整 `cpp_version/data_level/CMakePrese
 
 - [Data-level 操作與實作說明](cpp_version/data_level/README.md)
 - [在自己的 hybrid 中呼叫四項優化的單節點 split](cpp_version/data_level/README.md#hybrid-split-api)
-- [完整實驗圖集、摘要數據與重現方式](experiments/data_level/README.md)
 - [資料準備](data_prepare/README.md)
 - [搬移紀錄與對照](docs/data-level-migration.md)
 - [研究筆記](docs/data-level-notes.md)

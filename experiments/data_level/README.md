@@ -4,6 +4,7 @@
 
 | 閱讀入口 | 內容 |
 |---|---|
+| [組員實驗交接](../../experiment.md) | 執行腳本、輸出位置、回傳與發布成果 |
 | [實驗環境與設定](#experiment-setup) | 硬體、工具鏈、資料集、各實驗的量測次數與計時範圍 |
 | [成果圖集](#gallery-1) | 最新 threshold 比較、完整森林對照及單節點優化消融 |
 | [操作與重現](#reproduction) | 建置、資料準備、單節點與 threshold 實驗指令 |
@@ -551,7 +552,7 @@ python experiments/data_level/threshold/extend_same_machine_sweep.py --render-on
 
 ## 實驗資料
 
-輸出預設位於 `results/data_level/`，不提交模型、完整 log、資料集或二進位檔。需要分享的圖片放入本目錄的 `figures/`，CSV、報告及 manifest 快照放入 `summaries/`，並更新本 README 與 [圖片清單](summaries/image-inventory.md)／[JSON 清單](summaries/image-inventory.json)。比較時固定資料、bootstrap、mtry、seed、traversal、worker 數及計時邊界。
+本機原始輸出預設位於 `results/data_level/`，由 Git 忽略。圖集所用的已發布圖片位於本目錄的 `figures/`，CSV、報告及 manifest 快照位於 `summaries/`。更新圖集時，依 [回傳與發布結果](../../experiment.md#publish-results) 一起核對圖檔和對應的數據。比較時固定資料、bootstrap、mtry、seed、traversal、worker 數及計時邊界。
 
 延伸 ablation、GPU preparation 與 threshold 結果分析工具需要先前的實驗產物；既有預設目錄名保留日期，使用前先跑基礎實驗或透過 `--base`／`--reference` 指定對應結果。舊 manifest 的來源路徑與本次整理後的路徑不同，不能直接當成新版來源快照，建議在新結構重跑。
 

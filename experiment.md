@@ -41,6 +41,18 @@ bash experiments/data_level/run_team_experiments.sh all "$arch" results/data_lev
 
 若分工，一人將 `all` 換成 `threshold` 跑實驗 1、1-2、2，另一人用 `ablation` 跑實驗 3。同一台機器依序執行各批次。不同 GPU 的工作不必等待對方，但同一張比較圖內的各方法請在同一台機器量測。
 
+## 輸出位置
+
+腳本把結果寫到指令最後指定的目錄。上面的正式範例使用 `results/data_level/team-covertype/`，smoke 使用 `results/data_level/team-smoke/`。相對路徑以執行指令時所在的目錄為準。
+
+| 輸出子目錄 | 內容 |
+|---|---|
+| `threshold/` | 實驗 1、1-2、2 的圖、比較 CSV、設定及逐組量測 |
+| `ablation/` | 實驗 3 合併後的圖、比較 CSV 與設定 |
+| `ablation-data-level/`、`ablation-cudatree/` | 實驗 3 兩個來源的原始量測與驗證紀錄 |
+
+`results/` 由 Git 忽略，組員跑出的結果留在自己的機器。GitHub 上 [已發布的圖集](experiments/data_level/README.md#gallery-1) 對應到 `experiments/data_level/figures/` 和 `experiments/data_level/summaries/` 裡的整理版本。
+
 ## 實驗 1 與 1-2 · 不同門檻的森林訓練時間
 
 使用完整 Covertype、100 棵樹、`mtry=7`、`seed=42`。門檻是 5k、10k、20k 至 100k 每 10k、200k、300k、400k、500k。
@@ -89,8 +101,14 @@ python experiments/data_level/threshold/run_covertype_data_level.py --plot-only 
 
 若消融在某階段中斷，同一目錄已完成的階段會重用。先查看失敗階段的 log，再將該階段未完成的輸出改名保存，便可用相同指令重試。
 
-## 回傳結果
+<a id="publish-results"></a>
 
-回傳 `threshold/` 的五張 PNG、`comparison.csv`、`manifest.json`，以及 `ablation/` 的兩張 PNG、`comparison.csv`、`manifest.json`。保留本機的逐組 JSON 和 logs 供需要時追查。正式 threshold 會有 76 次森林訓練，建議先跑 smoke，再安排不與其他 GPU 工作重疊的時段。
+## 回傳與發布結果
+
+組員跑完後，回傳 `threshold/` 的五張 PNG、`comparison.csv`、`manifest.json`，以及 `ablation/` 的兩張 PNG、`comparison.csv`、`manifest.json`。保留本機的逐組 JSON 和 logs，供需要時追查。
+
+更新 GitHub 上的圖集時，將選定的 PNG 放到 `experiments/data_level/figures/`，對應的 CSV 和 `manifest.json` 放到 `experiments/data_level/summaries/`。核對圖表和數據來自同一輪，並在同一筆 commit 更新它們、[圖集 README](experiments/data_level/README.md) 和 [圖片索引](experiments/data_level/summaries/image-inventory.md)／[JSON 索引](experiments/data_level/summaries/image-inventory.json)。如果只有重跑本機腳本，GitHub 圖集會繼續顯示上次發布的結果。
+
+正式 threshold 會有 76 次森林訓練。先跑 smoke，再安排不與其他 GPU 工作重疊的時段。
 
 以 RTX 2080 Ti 的既有紀錄估算，`threshold` 約需 1 小時 40–50 分鐘，`ablation` 約 5–15 分鐘，第一次編譯另計約 4–8 分鐘。CudaTree＋原始 data-level 目前有 smoke 實測，正式 15 個門檻的時間仍是估計。第一次安裝環境與下載資料的時間取決於網路。
