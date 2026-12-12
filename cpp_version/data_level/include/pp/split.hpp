@@ -63,7 +63,7 @@ class CudaSplitter {
 #endif
   // The caller owns the buffers on the current CUDA context. Host features
   // mirror the GPU candidate list for rank dictionary and sort-width lookup.
-  // Available in the four-optimization CudaTree bridge build.
+  // Available in serial CudaTree bridge builds.
   DeviceSplit split_device(const void* samples, bool wide_ids, Index n,
                            const std::uint16_t* features_device, const std::vector<Index>& features);
   // Diagnostic: launches the same counting kernel used during split search.

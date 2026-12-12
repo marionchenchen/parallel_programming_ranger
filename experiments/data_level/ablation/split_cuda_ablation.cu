@@ -124,6 +124,14 @@ struct Better {
   }
 };
 #if PP_CUDATREE_DEVICE_SPLIT
+__host__ __device__ DeviceSplit finish_cudatree_split(const Candidate& best, Index feature, Index n) {
+  const Index left = best.position + 1, right = n - left;
+  return {{true, feature, best.threshold, best.score, left},
+    (1.0 - best.left_squared / (double(left) * left)) * (double(left) / n),
+    (1.0 - best.right_squared / (double(right) * right)) * (double(right) / n)};
+}
+
+#if PP_ABLATION_WORKSPACE
 __global__ void finish_device_split(const Candidate* winner, const std::uint16_t* features,
                                     Index n, DeviceSplit* result) {
   const Candidate best = *winner;
@@ -131,11 +139,9 @@ __global__ void finish_device_split(const Candidate* winner, const std::uint16_t
     *result = DeviceSplit{};
     return;
   }
-  const Index left = best.position + 1, right = n - left;
-  *result = {{true, features[best.feature_rank], best.threshold, best.score, left},
-    (1.0 - best.left_squared / (double(left) * left)) * (double(left) / n),
-    (1.0 - best.right_squared / (double(right) * right)) * (double(right) / n)};
+  *result = finish_cudatree_split(best, features[best.feature_rank], n);
 }
+#endif
 #endif
 // Dense histograms for small class sets; a bounded shared hash table otherwise.
 // At most 256 distinct labels enter a 512-slot table, so probing always ends.
@@ -285,6 +291,10 @@ __global__ void score_splits(const Key* keys, const double* dictionary, const In
     double mid = (lo + hi) / 2;
     if (!isfinite(mid) || mid == hi) mid = lo;
     best = {sr / double(n - i - 1) + sl / double(i + 1), rank, static_cast<Index>(i), mid};
+#if PP_CUDATREE_DEVICE_SPLIT
+    best.left_squared = sl;
+    best.right_squared = sr;
+#endif
   }
   local[t] = best;
   __syncthreads();
@@ -609,8 +619,15 @@ DeviceSplit CudaSplitter::Impl::search(const SampleId* samples, Index n, const s
 #endif
     p.stage.finish(p.time.reduce_ms); // includes final result transfer
     check(cudaDeviceSynchronize());
-    if (best.score >= 0)
+    if (best.score >= 0) {
+#if PP_CUDATREE_DEVICE_SPLIT && !PP_ABLATION_WORKSPACE
+      // Thrust returns the reduced candidate on the host. Finalize using its
+      // squared class totals without transferring or recounting node IDs.
+      if (features_device)
+        return finish_cudatree_split(best, features[best.feature_rank], n);
+#endif
       result.split = {true, features[best.feature_rank], best.threshold, best.score, best.position + 1};
+    }
   }
   return result;
 }

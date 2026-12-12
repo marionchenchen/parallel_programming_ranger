@@ -4,20 +4,15 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "cpp_version/data_level/scripts"))
 from project_paths import ROOT
+from gpu_common import sha
 
 import argparse
 import csv
-import hashlib
 import json
 import math
 import os
 import statistics
 import subprocess
-
-
-def sha(path):
-    with path.open("rb") as file:
-        return hashlib.file_digest(file, "sha256").hexdigest()
 
 
 def read_csv(path):

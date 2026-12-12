@@ -91,7 +91,7 @@ def prepare_reference(compat_root=None, *, bootstrap_mode='unique'):
         if path.name == 'random_tree.py':
             code = code.replace('  def __gini(self, n_samples, indices_offset, si_gpu_in):\n',
                                 '  def __gini(self, n_samples, indices_offset, si_gpu_in):\n'
-                                '    splitter = getattr(self.forest, "data_level_splitter", None)\n'
+                                '    splitter = getattr(getattr(self, "forest", None), "data_level_splitter", None)\n'
                                 '    if splitter is not None:\n'
                                 '      return splitter.split(self, n_samples, indices_offset, si_gpu_in)\n')
         code = re.sub(r'(\w+)\.get_texref\(([^)]+)\)', r'\1.get_global(\2)[0]', code)

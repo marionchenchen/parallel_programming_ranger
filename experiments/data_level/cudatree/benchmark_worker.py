@@ -26,7 +26,8 @@ def main():
     p.add_argument('--bootstrap-mode', choices=['unique', 'with-replacement'], default='unique',
                    help='CudaTree GPU bootstrap: retain unique IDs or all occurrences')
     p.add_argument('--bootstrap-draws-dir', help='Directory of bootstrap_<tree>.u32 files')
-    p.add_argument('--data-level-library', help='Replace CudaTree DFS Gini with the four-optimization GPU splitter')
+    p.add_argument('--data-level-library', help='Replace CudaTree DFS Gini with a serial GPU splitter')
+    p.add_argument('--data-level-variant', choices=['original', 'four_optimizations'], default='four_optimizations')
     p.add_argument('--data-level-device-input', action='store_true', help='Pass CudaTree device buffers to the splitter')
     p.add_argument('--time-dfs-splits', action='store_true')
     p.add_argument('--time-fit-init', action='store_true', help='Profile synchronized GPU fit initialization')
@@ -222,7 +223,7 @@ def main():
         extra['cpu_workers'] = 0
         extra['gpu_host_workers'] = 1
         extra['bootstrap_mode'] = a.bootstrap_mode
-        extra['dfs_splitter'] = 'four_optimizations' if a.data_level_library else 'cudatree'
+        extra['dfs_splitter'] = a.data_level_variant if a.data_level_library else 'cudatree'
         if a.data_level_library:
             extra['data_level_device_input'] = a.data_level_device_input
         extra['timing_scope'] = 'fit wall time including fit_init/upload; excludes data loading, warmup and prediction'

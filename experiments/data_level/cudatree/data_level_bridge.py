@@ -1,4 +1,4 @@
-"""Expose the compiled four-optimization splitter to CudaTree's DFS path."""
+"""Expose the compiled serial data-level splitter to CudaTree's DFS path."""
 
 import ctypes
 from time import perf_counter

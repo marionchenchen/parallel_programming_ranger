@@ -38,7 +38,7 @@ def main():
         (a.output / "manifest.json").write_text(json.dumps(meta, indent=2) + "\n")
     save()
     try:
-        probe = subprocess.run(["/usr/lib/wsl/lib/nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
+        probe = subprocess.run(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
                                capture_output=True, text=True)
         if probe.returncode:
             raise RuntimeError("GPU unavailable: " + (probe.stderr + probe.stdout).strip())
@@ -49,9 +49,8 @@ def main():
         prefix = Path(sys.prefix)
         os.environ["PATH"] = str(prefix / "bin") + os.pathsep + os.environ["PATH"]
         host_cxx = prefix / "bin/x86_64-conda-linux-gnu-g++"
-        if not host_cxx.exists():
-            raise RuntimeError("Conda host compiler is missing")
-        os.environ["NVCC_PREPEND_FLAGS"] = os.environ.get("NVCC_PREPEND_FLAGS", "") + " -ccbin=" + str(host_cxx)
+        if host_cxx.exists():
+            os.environ["NVCC_PREPEND_FLAGS"] = os.environ.get("NVCC_PREPEND_FLAGS", "") + " -ccbin=" + str(host_cxx)
         os.environ["PYCUDA_CACHE_DIR"] = str(a.output / "pycuda-cache")
         Path(os.environ["PYCUDA_CACHE_DIR"]).mkdir()
         compat = prepare_reference(a.output / "compat")

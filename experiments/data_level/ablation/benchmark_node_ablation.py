@@ -146,13 +146,17 @@ def main():
     p.add_argument("--output", type=Path, default=ROOT / "results/data_level" /
                    ("node_ablation_" + datetime.now(ZoneInfo("Asia/Taipei")).strftime("%Y%m%d_%H%M%S")))
     p.add_argument("--rounds", type=int, default=1, help="independent rounds, averaged arithmetically")
+    p.add_argument("--sizes", type=int, nargs="+", default=SIZES)
     a = p.parse_args()
     if a.rounds < 1:
         p.error("--rounds must be positive")
+    sizes = sorted(set(a.sizes))
+    if sizes[0] < 2:
+        p.error("--sizes must be at least 2")
     a.output.mkdir(parents=True, exist_ok=False)
     binaries = a.output / "binaries"
     binaries.mkdir()
-    manifest = dict(status="running", sizes=SIZES, variants=VARIANTS, rounds=a.rounds, repeats=1, warmup=5,
+    manifest = dict(status="running", sizes=sizes, variants=VARIANTS, rounds=a.rounds, repeats=1, warmup=5,
                     mtry=7, seed=42, dataset=str(a.data.resolve()), data_sha256=sha(a.data),
                     statistics="pooled arithmetic mean of ranger observations / per-variant arithmetic mean CUDA latency; never mean of speedups",
                     dispersion="CSV reports sample standard deviation of per-round latencies (ddof=1)",
@@ -191,7 +195,7 @@ def main():
             with (a.output / f"{name}_oracle.log").open("w") as log:
                 subprocess.run([str((binaries / f"split_tests_ablation_{name}").resolve()), "--cuda"],
                                stdout=log, stderr=subprocess.STDOUT, check=True)
-        hardware = subprocess.run(["/usr/lib/wsl/lib/nvidia-smi", "--query-gpu=name,driver_version,utilization.gpu,memory.used",
+        hardware = subprocess.run(["nvidia-smi", "--query-gpu=name,driver_version,utilization.gpu,memory.used",
                                    "--format=csv"], capture_output=True, text=True)
         (a.output / "hardware_before.csv").write_text(hardware.stdout + hardware.stderr)
         order_rng = random.Random(42)
@@ -209,12 +213,12 @@ def main():
                 folder = a.output / name if a.rounds == 1 else a.output / f"round_{round_number:02d}" / name
                 folder.mkdir(parents=True)
                 command = [str((binaries / f"split_benchmark_ablation_{name}").resolve()), "--cuda",
-                           "--data", str(a.data.resolve()), "--sizes", *map(str, SIZES),
+                           "--data", str(a.data.resolve()), "--sizes", *map(str, sizes),
                            "--repeats", "1", "--warmup", "5", "--mtry", "7", "--seed", "42",
                            "--output", str(folder / "summary.csv"), "--raw-output", str(folder / "runs.csv"),
                            "--split-output", str(folder / "splits.csv")]
                 (folder / "command.json").write_text(json.dumps(command, indent=2) + "\n")
-                print(f"Round {round_number}/{a.rounds}: measure {name}, 24 sizes", flush=True)
+                print(f"Round {round_number}/{a.rounds}: measure {name}, {len(sizes)} sizes", flush=True)
                 with (folder / "benchmark.log").open("w") as log:
                     subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
                 header = next(line for line in (folder / "benchmark.log").read_text().splitlines()
@@ -223,7 +227,7 @@ def main():
                     raise ValueError("candidate features or dataset differ between variants")
                 candidate_header = header
                 splits = read_csv(folder / "splits.csv")
-                if [int(r["samples"]) for r in splits] != SIZES:
+                if [int(r["samples"]) for r in splits] != sizes:
                     raise ValueError("incomplete split validation")
                 for row in splits:
                     if row["status"] != "passed" or int(row["checked_pairs"]) != 6:
@@ -234,7 +238,7 @@ def main():
                         raise ValueError(f"variants disagree at n={n}")
                     signatures[n] = signature
                 runs = read_csv(folder / "runs.csv")
-                if [int(r["samples"]) for r in runs] != SIZES or any(int(r["repeat"]) != 0 for r in runs):
+                if [int(r["samples"]) for r in runs] != sizes or any(int(r["repeat"]) != 0 for r in runs):
                     raise ValueError("missing/duplicate/extra measurements")
                 for row in runs:
                     if any(not 0 < float(row[key]) < math.inf for key in ["ranger_ms", "cuda_ms"]):
@@ -245,7 +249,7 @@ def main():
                                            rank_prepare_ms=init.get("rank_prepare_ms", "0"),
                                            ranger_prepare_ms=init["ranger_prepare_ms"]))
                 write_csv(a.output / "runs.csv", records)
-        rows = summarize(records, SIZES, a.rounds)
+        rows = summarize(records, sizes, a.rounds)
         write_csv(a.output / "comparison.csv", rows)
         write_csv(a.output / "initialization.csv", initialization)
         plot(rows, a.output, 5, a.rounds)

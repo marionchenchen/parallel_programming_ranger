@@ -38,3 +38,5 @@ python experiments/data_level/cudatree/benchmark_worker.py \
 `compare_dfs_replacement.py` 會產生共用抽樣清單，交替量測原版與替換版，並核對兩組都讀取同一份清單。建置與重跑指令見 [Data-level 實驗 README](../README.md#cudatree-gpu-only-sweep)。
 
 加上 `--data-level-device-input` 可使用 GPU 直連的 DFS splitter。它直接讀取 CudaTree 的 GPU 節點索引和候選特徵，並從贏得切分的類別平方和算出左右 impurity。`compare_dfs_replacement.py --device-input --draws-from <draws 目錄>` 量測這個版本，並在輸出記錄抽樣清單 SHA256。
+
+原始版也可用 `-DPP_CUDA_SERIAL_NO_OPT=ON -DPP_BUILD_CUDATREE_BRIDGE=ON` 建置直連 splitter，量測時搭配 `--data-level-device-input --data-level-variant original`。原始 splitter 保留自己的排序與 reduction，節點 IDs 和候選特徵留在 GPU，CPU 從 reduction 回傳的少量結果算出兩側 impurity。含兩種 bridge 的六組實驗指令見 [實驗交接](../../../experiment.md)。
