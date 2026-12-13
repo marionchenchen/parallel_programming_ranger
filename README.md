@@ -11,6 +11,7 @@
 | 編譯工具 | CMake 3.16 以上、`g++`、`make` |
 | Python | Python 3（測試過 3.9），套件列在 `requirements-exps.txt` |
 | 資料 | UCI Covertype 的 `covertype.zip`（要自己下載，repo 裡沒有） |
+| 硬碟 | 約 2 GB（`.venv` 0.5 GB、完整跑一次的結果 0.9 GB） |
 
 ## 步驟
 
