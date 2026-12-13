@@ -1,6 +1,6 @@
 # Python packages for run_node_level_exps.sh (tested with Python 3.9)
 numpy<2
 pandas
-matplotlib
-scikit-learn
-pycuda==2022.2.2
+# CudaTree (disabled in the script for now):
+# scikit-learn
+# pycuda==2022.2.2

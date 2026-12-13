@@ -70,23 +70,23 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-exps.txt
 ./run_node_level_exps.sh
 ```
 
-不需要任何參數。它會依序檢查環境、產生缺少的資料、編譯（`build-exps/`）、跑 Ranger 各版本與 CudaTree、畫圖。在 RTX 3090 Ti 上完整跑一次約 25 分鐘（建議開 tmux）。
+不需要任何參數。它會依序檢查環境、產生缺少的資料、編譯（`build-exps/`）、跑 Ranger 各版本、輸出 CSV 表格（不畫圖）。在 RTX 3090 Ti 上完整跑一次約 20 分鐘（建議開 tmux）。使用的 GPU 固定寫在 script 開頭的 `GPU_INDEX=3`，換機器時改這一行。
 
-需要：CUDA toolkit（`nvcc` 在 `PATH`）、CMake >= 3.16、`requirements-exps.txt` 的套件、中文字型（Ubuntu：`fonts-noto-cjk`）。缺什麼會在開頭報錯。
+需要：CUDA toolkit（`nvcc` 在 `PATH`）、CMake >= 3.16、`requirements-exps.txt` 的套件。缺什麼會在開頭報錯。
 
 | 輸出（`experiments/`，不進版控） | 內容 |
 |---|---|
-| `exp0_total_time/` | 總建樹時間：native、純 node-level、CudaTree（1k–500k）；`forest_check.txt` 是 forest 與 native 逐位元組比對結果 |
-| `exp5_stage_profiling/` | 各最佳化階段的 host prep／transfer／kernel／total 拆解（50k–500k） |
-| `exp2_exp4_width_nodesize/` | 依「每層 node 數（層寬）」與節點大小分組的處理速度、時間占比、加速倍數；加速倍數對節點大小 |
-| `exp3_level_breakdown/` | 每個 depth 的時間、占比與 kernel／傳輸／排序拆解 |
+| `exp0_total_time/` | `total_time.csv`、`speedup_vs_native.csv`：native 與純 node-level 的總建樹時間（1k–500k）；`forest_check.txt` 是 forest 與 native 逐位元組比對結果 |
+| `exp5_stage_profiling/` | `stage_breakdown.csv`：各最佳化階段的 host prep／transfer／kernel／total（50k–500k） |
+| `exp2_exp4_width_nodesize/` | `level_records.csv`（每棵樹每層的層寬、節點大小、GPU 與 CPU 耗時）、`exp4_width_x_node_size.csv`、`exp2_by_node_size.csv` |
+| `exp3_level_breakdown/` | `exp3_level_breakdown_<筆數>.csv`：每個 depth 的各階段時間、占比、平均層寬、節點大小中位數 |
 | `env.txt`、`run.log`、`build.log`、`raw/` | 環境（GPU、driver、CUDA、commit）、log、原始 CSV 與 forest |
 
-「層寬」是同一層需要搜尋切分點的 node 數，由樹的形狀決定，不是參數。Exp 2／4b 的加速倍數以 `batch-cpu:fused` 為 CPU 基準（它和 GPU 版長出相同的層，才能逐層配對）。
+「層寬」是同一層需要搜尋切分點的 node 數，由樹的形狀決定，不是參數。加速倍數以 `batch-cpu:fused` 為 CPU 基準（它和 GPU 版長出相同的層，才能逐層配對）。
 
-可選的環境變數：`RANGER_GPU_INDEX`（預設：有 GPU 3 就用 3，否則 0）、`EXP_SIZES`（例如 `EXP_SIZES="1000 5000"` 做約 1 分鐘的 smoke test）。再次執行時，舊的 `experiments/` 會改名保留。
+`EXP_SIZES="1000 5000" ./run_node_level_exps.sh` 可做約 1 分鐘的 smoke test。再次執行時，舊的 `experiments/` 會改名保留。
 
-CudaTree 用的是 `third_party/cudatree/` 的移植版（修改內容見其中的 `PORTING.md`），它的 bootstrap 做法與模型品質和 Ranger 不同，比較時要一起說明。
+CudaTree 的比較**目前在 script 裡註解掉**。要啟用：取消 `run_node_level_exps.sh` 中標 `CudaTree` 的行與區塊、`requirements-exps.txt` 中的兩個套件。移植版在 `third_party/cudatree/`（修改內容見 `PORTING.md`）；它的 bootstrap 做法與模型品質和 Ranger 不同，比較時要一起說明。
 
 ## 2. 命令列選項
 
