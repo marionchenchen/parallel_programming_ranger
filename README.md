@@ -38,6 +38,8 @@ export RANGER_GPU_INDEX=0
 同一批要互相比較的實驗請都用同一張卡，不要中途更換；開新的 terminal 或 tmux 後要重新設定。用到的卡會記錄在 `experiments/env.txt`。
 
 ## 資料放哪
+沒有現成資料的話：下載 [covertype.zip](https://archive.ics.uci.edu/static/public/31/covertype.zip) 放到 `data_prepare/data/raw/`，script 會自動產生上面的檔案。
+有自己的資料的話：
 
 全部放在 `data_prepare/data/prepared/`，需要這 7 個檔案（檔名要一樣，數字是筆數）：
 
@@ -49,16 +51,9 @@ test_5000.csv
 
 格式：CSV、第一列是欄名、有一欄 `label`（類別），其他欄全是數值，沒有缺值。
 
-資料已經在別的路徑的話，用連結指過去就好，不用複製：
-
-```bash
-mkdir -p data_prepare/data
-ln -s /你的資料夾 data_prepare/data/prepared
-```
-
 **7 個檔案要齊全。** 缺任何一個、而 `data_prepare/data/raw/covertype.zip` 又存在時，script 會重新產生資料，**覆蓋掉資料夾裡的同名檔案**。
 
-沒有現成資料的話：下載 [covertype.zip](https://archive.ics.uci.edu/static/public/31/covertype.zip) 放到 `data_prepare/data/raw/`，script 會自動產生上面的檔案。
+
 
 ## 執行
 
