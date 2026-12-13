@@ -1,6 +1,6 @@
 # Node-level 隨機森林實驗
 
-`./run_node_level_exps.sh` 會自動檢查環境、產生資料、編譯、跑實驗，並把結果整理成 CSV（不畫圖）。不需要任何參數。
+`./run_node_level_exps.sh` 會自動檢查環境、產生資料、編譯、跑實驗，並把結果整理成 CSV（不畫圖）。不需要任何參數，但**實驗前要先固定使用哪一張 GPU**（步驟 4）。
 
 ## 要準備什麼
 
@@ -29,7 +29,13 @@ python3 -m venv .venv
 export PATH=/usr/local/cuda/bin:$PATH
 ```
 
-**4. 設定 GPU**：打開 `run_node_level_exps.sh`，開頭固定是 `GPU_INDEX=3`。改成你要用的那張（用 `nvidia-smi -L` 查）；只有一張卡就改成 `0`。
+**4. 固定 GPU（必做）**：用 `nvidia-smi -L` 查編號，執行前設定好；只有一張卡就是 `0`。沒有設定的話 script 會直接停下來。
+
+```bash
+export RANGER_GPU_INDEX=0
+```
+
+同一批要互相比較的實驗請都用同一張卡，不要中途更換；開新的 terminal 或 tmux 後要重新設定。用到的卡會記錄在 `experiments/env.txt`。
 
 ## 資料放哪
 
@@ -88,7 +94,7 @@ EXP_SIZES="1000 5000" ./run_node_level_exps.sh
 | `missing commands: nvcc` | 把 CUDA 的 `bin/` 加進 `PATH`（步驟 3） |
 | `Cannot import: ...` | 重做步驟 1 |
 | `download .../covertype.zip` | `data_prepare/data/prepared/` 缺檔案，見「資料放哪」 |
-| `GPU_INDEX=3 but only N GPU(s) present` | 改 script 開頭的 `GPU_INDEX`（步驟 4） |
+| `choose the GPU first` 或 `RANGER_GPU_INDEX=... is not one of` | 設定 `RANGER_GPU_INDEX`（步驟 4） |
 | `build failed` | 看 `experiments/build.log` |
 | `MISMATCH: ...` | 森林和 native 不一致，代表程式有問題，結果不能用 |
 

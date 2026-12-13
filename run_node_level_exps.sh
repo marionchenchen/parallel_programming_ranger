@@ -2,11 +2,11 @@
 # One-click rerun of the node-level experiments: check the environment, build, run, write CSV tables. No arguments.
 # Results go to experiments/ (an existing one is renamed, never deleted).
 #
-# The physical GPU is fixed below (GPU_INDEX).
+# Required environment variable:
+#   RANGER_GPU_INDEX  physical GPU to run every experiment on (see nvidia-smi -L)
 # Optional environment variable:
 #   EXP_SIZES         data sizes, e.g. "1000 5000" for a quick smoke test (default: all six)
 set -euo pipefail
-GPU_INDEX=3
 root=$(cd "$(dirname "$0")" && pwd)
 cd "$root"
 exp_dir=$root/cpp_version/node_level/exp
@@ -24,8 +24,10 @@ cmake_version=$(cmake --version | head -1 | awk '{print $3}')
 [[ $(printf '3.16\n%s\n' "$cmake_version" | sort -V | head -1) == 3.16 ]] || fail "CMake >= 3.16 required, found $cmake_version"
 nvidia-smi -L >/dev/null || fail "nvidia-smi cannot talk to the driver"
 gpus=$(nvidia-smi -L | wc -l)
-((GPU_INDEX < gpus)) || fail "GPU_INDEX=$GPU_INDEX but only $gpus GPU(s) present; edit the top of this script"
-export RANGER_GPU_INDEX=$GPU_INDEX  # read by gpu.sh
+GPU_INDEX=${RANGER_GPU_INDEX:-}
+[[ -n $GPU_INDEX ]] || { nvidia-smi -L >&2; fail "choose the GPU first, e.g.  export RANGER_GPU_INDEX=0"; }
+[[ $GPU_INDEX =~ ^[0-9]+$ ]] && ((GPU_INDEX < gpus)) || fail "RANGER_GPU_INDEX=$GPU_INDEX is not one of the $gpus GPU(s)"
+export RANGER_GPU_INDEX  # read by gpu.sh
 cap=$(nvidia-smi -i "$GPU_INDEX" --query-gpu=compute_cap --format=csv,noheader)
 arch=${cap//./}
 cuda_dir=$(dirname "$(dirname "$(readlink -f "$(command -v nvcc)")")")
