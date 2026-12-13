@@ -10,7 +10,7 @@
 | CUDA toolkit | `nvcc` 要在 `PATH`（測試過 12.1） |
 | 編譯工具 | CMake 3.16 以上、`g++`、`make` |
 | Python | Python 3（測試過 3.9），套件列在 `requirements-exps.txt` |
-| 資料 | UCI Covertype 的 `covertype.zip`（要自己下載，repo 裡沒有） |
+| 資料 | Covertype 的訓練／測試 CSV（repo 裡沒有，放法見步驟 2） |
 | 硬碟 | 約 2 GB（`.venv` 0.5 GB、完整跑一次的結果 0.9 GB） |
 
 ## 步驟
@@ -23,15 +23,36 @@ cd parallel_programming_ranger
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-exps.txt
 
-# 2. 資料
-mkdir -p data_prepare/data/raw
-wget -O data_prepare/data/raw/covertype.zip https://archive.ics.uci.edu/static/public/31/covertype.zip
+# 2. 資料：見下面「資料放哪」
 
 # 3. nvcc 不在 PATH 的話（路徑換成你的 CUDA 版本）
 export PATH=/usr/local/cuda/bin:$PATH
 ```
 
 **4. 設定 GPU**：打開 `run_node_level_exps.sh`，開頭固定是 `GPU_INDEX=3`。改成你要用的那張（用 `nvidia-smi -L` 查）；只有一張卡就改成 `0`。
+
+## 資料放哪
+
+全部放在 `data_prepare/data/prepared/`，需要這 7 個檔案（檔名要一樣，數字是筆數）：
+
+```
+train_1000.csv    train_5000.csv     train_10000.csv
+train_50000.csv   train_100000.csv   train_500000.csv
+test_5000.csv
+```
+
+格式：CSV、第一列是欄名、有一欄 `label`（類別），其他欄全是數值，沒有缺值。
+
+資料已經在別的路徑的話，用連結指過去就好，不用複製：
+
+```bash
+mkdir -p data_prepare/data
+ln -s /你的資料夾 data_prepare/data/prepared
+```
+
+**7 個檔案要齊全。** 缺任何一個、而 `data_prepare/data/raw/covertype.zip` 又存在時，script 會重新產生資料，**覆蓋掉資料夾裡的同名檔案**。
+
+沒有現成資料的話：下載 [covertype.zip](https://archive.ics.uci.edu/static/public/31/covertype.zip) 放到 `data_prepare/data/raw/`，script 會自動產生上面的檔案。
 
 ## 執行
 
@@ -66,7 +87,7 @@ EXP_SIZES="1000 5000" ./run_node_level_exps.sh
 |---|---|
 | `missing commands: nvcc` | 把 CUDA 的 `bin/` 加進 `PATH`（步驟 3） |
 | `Cannot import: ...` | 重做步驟 1 |
-| `download .../covertype.zip` | 重做步驟 2 |
+| `download .../covertype.zip` | `data_prepare/data/prepared/` 缺檔案，見「資料放哪」 |
 | `GPU_INDEX=3 but only N GPU(s) present` | 改 script 開頭的 `GPU_INDEX`（步驟 4） |
 | `build failed` | 看 `experiments/build.log` |
 | `MISMATCH: ...` | 森林和 native 不一致，代表程式有問題，結果不能用 |
