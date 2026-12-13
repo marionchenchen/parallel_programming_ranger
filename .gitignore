@@ -13,3 +13,9 @@ revdep/*
 # Covertype raw/prepared data (regenerate with data_prepare/prepare.py)
 data_prepare/data/
 build*/
+
+# experiment outputs
+experiments/
+experiments.prev-*/
+.venv/
+__pycache__/

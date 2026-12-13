@@ -19,7 +19,7 @@ cmake -S cpp_version -B build-cpu -DCMAKE_BUILD_TYPE=Release
 cmake --build build-cpu -j8
 (cd build-cpu && ctest --output-on-failure)
 
-# (b) 含 GPU 後端：需要 CUDA toolkit 與 CMake >= 3.18，架構要換成你的 GPU
+# (b) 含 GPU 後端：需要 CUDA toolkit 與 CMake >= 3.16（3.18 以下只能指定一個架構），架構要換成你的 GPU
 #     （RTX 3090 / 3090 Ti = 86，RTX 4090 = 89，RTX 5090 = 120；用 nvidia-smi --query-gpu=compute_cap --format=csv 查）
 cmake -S cpp_version -B build-gpu -DCMAKE_BUILD_TYPE=Release \
       -DRANGER_NODE_LEVEL_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=86
@@ -59,6 +59,34 @@ cmp out/native.forest out/batch-cpu.forest && cmp out/native.forest out/node-v2.
 （多張 GPU 時用 `RANGER_GPU_INDEX=1 cpp_version/node_level/gpu.sh ...` 選卡，預設 0。）
 
 `--split-profile PREFIX` 會另外寫出計時 CSV（見第 5 節），訓練時間在 `PREFIX.summary.csv` 的 `grow_ms` 欄。
+
+## 一鍵重跑實驗
+
+```bash
+# 第一次：安裝 Python 套件（建議用 venv；script 會自動使用 repo 根目錄的 .venv）
+python3 -m venv .venv && .venv/bin/pip install -r requirements-exps.txt
+# 下載資料：https://archive.ics.uci.edu/static/public/31/covertype.zip → data_prepare/data/raw/covertype.zip
+
+./run_node_level_exps.sh
+```
+
+不需要任何參數。它會依序檢查環境、產生缺少的資料、編譯（`build-exps/`）、跑 Ranger 各版本與 CudaTree、畫圖。在 RTX 3090 Ti 上完整跑一次約 25 分鐘（建議開 tmux）。
+
+需要：CUDA toolkit（`nvcc` 在 `PATH`）、CMake >= 3.16、`requirements-exps.txt` 的套件、中文字型（Ubuntu：`fonts-noto-cjk`）。缺什麼會在開頭報錯。
+
+| 輸出（`experiments/`，不進版控） | 內容 |
+|---|---|
+| `exp0_total_time/` | 總建樹時間：native、純 node-level、CudaTree（1k–500k）；`forest_check.txt` 是 forest 與 native 逐位元組比對結果 |
+| `exp5_stage_profiling/` | 各最佳化階段的 host prep／transfer／kernel／total 拆解（50k–500k） |
+| `exp2_exp4_width_nodesize/` | 依「每層 node 數（層寬）」與節點大小分組的處理速度、時間占比、加速倍數；加速倍數對節點大小 |
+| `exp3_level_breakdown/` | 每個 depth 的時間、占比與 kernel／傳輸／排序拆解 |
+| `env.txt`、`run.log`、`build.log`、`raw/` | 環境（GPU、driver、CUDA、commit）、log、原始 CSV 與 forest |
+
+「層寬」是同一層需要搜尋切分點的 node 數，由樹的形狀決定，不是參數。Exp 2／4b 的加速倍數以 `batch-cpu:fused` 為 CPU 基準（它和 GPU 版長出相同的層，才能逐層配對）。
+
+可選的環境變數：`RANGER_GPU_INDEX`（預設：有 GPU 3 就用 3，否則 0）、`EXP_SIZES`（例如 `EXP_SIZES="1000 5000"` 做約 1 分鐘的 smoke test）。再次執行時，舊的 `experiments/` 會改名保留。
+
+CudaTree 用的是 `third_party/cudatree/` 的移植版（修改內容見其中的 `PORTING.md`），它的 bootstrap 做法與模型品質和 Ranger 不同，比較時要一起說明。
 
 ## 2. 命令列選項
 
