@@ -50,9 +50,8 @@ bash experiments/data_level/run_team_experiments.sh all "$arch" results/data_lev
 | 輸出子目錄 | 內容 |
 |---|---|
 | `threshold/` | 實驗 1、1-2、2 的圖、比較 CSV、設定及逐組量測 |
-| `ablation-real-nodes/` | 實驗 3 的圖、分組摘要、逐節點配對量測與設定 |
-| `ablation-fixed-nodes/` | 實驗 3 人工取樣版的圖、固定大小配對量測與設定 |
-| `ablation-mixed/` | 實際 DFS 節點與人工取樣 400k、500k 的合併圖和摘要 |
+| `ablation-fixed-nodes/` | 實驗 3 人工指定節點的圖、各大小摘要、逐輪配對量測與設定 |
+| `ablation-real-nodes/` | `smoke` 與選用的 `ablation-real`：實際 DFS 節點的圖、分組摘要、逐節點配對量測與設定 |
 
 `results/` 由 Git 忽略，組員跑出的結果留在自己的機器。GitHub 上 [已發布的圖集](experiments/data_level/README.md#gallery-1) 對應到 `experiments/data_level/figures/` 和 `experiments/data_level/summaries/` 裡的整理版本。
 
@@ -92,67 +91,53 @@ python experiments/data_level/threshold/run_covertype_data_level.py --plot-only 
   --output results/data_level/team-covertype/threshold
 ```
 
-## 實驗 3 · 實際節點的 data-level 消融
+## 實驗 3 · 人工指定節點的 data-level 消融
 
 依 [HackMD 的實驗 3](https://hackmd.io/IQ9S6XSST9KhIpL3D7IIjg) 比較原生 ranger（1×）、原生 CudaTree DFS、原始 data-level、四項優化各自單獨開啟，以及四項全開。四項優化依序為 workspace 重用、block scan＋Gini score、integer ranks、block histogram。
 
-使用完整 Covertype、100 棵樹、`mtry=7`、`seed=42`、5k 門檻，抽樣清單沿用實驗 2 的去重 bootstrap。對原生 CudaTree 建樹過程中每個樣本數大於 5,000 的 DFS 節點，用相同節點樣本和候選特徵量八種方法。原生 CudaTree 的結果決定後續分區。各方法輪流先執行，並核對六種 data-level 的切分特徵、位置及兩側 impurity。原生 CudaTree 先暖機一棵樹，第一個配對節點再讓各方法各暖機一次。
+使用完整 Covertype、`mtry=7`、`seed=42`，所有節點都由人工指定大小。預設大小為 5k～100k（每 5k 一點）、200k、300k、400k、500k。樣本以 seed 42 打亂全部 581,012 筆後取前綴，不放回，所以較大節點等於較小節點再從尚未抽到的樣本續抽。
 
-計時涵蓋從各自既有節點狀態到取回最佳 split 的搜尋。CudaTree 使用已排序的 GPU 節點索引，所有 data-level 變體都直接讀取相同 GPU 節點索引和候選特徵緩衝區，計入各自搜尋中的排序及回傳。原生 ranger 用單執行緒在 CPU 上搜尋同一批樣本，把用來配對的 GPU 節點 ID 讀回 CPU 放在計時外。共用的候選特徵準備、全資料初始化、GPU ranks 準備與節點分區均排除。
+共跑 30 輪。每一輪以 seed 42 從 54 個特徵抽一組 7 個候選特徵，該輪所有大小與八種方法共用這組特徵，下一輪再重抽。候選特徵每輪重抽，因為 CudaTree 原生 split 的耗時會隨候選特徵的不同值數量改變，整批只用一組特徵會讓結果偏向那組特徵。同一輪共用特徵讓不同大小可以直接比較。
+
+每個大小在每一輪先把各候選特徵的節點索引排好並放到 GPU，八種方法各暖機五次，再輪流各量一次 split，並核對六種 data-level 的切分特徵、位置及兩側 impurity。計時涵蓋從節點狀態到取回最佳 split 的搜尋。CudaTree 與六種 data-level 變體都直接讀取相同的 GPU 節點索引和候選特徵緩衝區，計入各自搜尋中的排序及回傳。原生 ranger 用單執行緒在 CPU 上搜尋同一批樣本。全資料初始化、GPU ranks 準備與節點索引上傳均排除。
 
 單獨跑實驗 3：
 
 ```bash
+# 預設的全部節點大小
 bash experiments/data_level/run_team_experiments.sh ablation "$arch" results/data_level/team-ablation
-```
-
-保持雙面板折線圖。左圖以 5k 寬度分組顯示 5k～100k，右圖顯示全範圍。每個點的橫軸是該組實際節點大小的中位數，縱軸是同組原生 ranger 的平均延遲除以各方法的平均延遲。沒有實際節點的區間留空。CSV 另保留每組節點數、各方法中位延遲和配對速度比的中位數。
-
-| `ablation-real-nodes/` 內的檔案 | 內容 |
-|---|---|
-| `speedup.png` | 相對原生 ranger 的加速倍數，七條曲線與 1× 基準 |
-| `latency.png` | 八種方法的節點 split 耗時 |
-| `comparison.csv` | 各組節點數、延遲及速度比 |
-| `nodes.csv` | 每個實際節點的八種方法耗時及切分結果 |
-| `manifest.json` | 裝置、門檻、抽樣與輸出雜湊 |
-
-### 人工指定節點大小
-
-用 `ablation-fixed` 從完整 Covertype 不放回取樣，預設大小為 5k～100k（每 5k 一點）、200k、300k、400k、500k。所有方法使用原實驗 3 的 seed 42 取樣順序。較小節點取同一份取樣清單的前綴，所以較大節點等於較小節點再從尚未抽到的樣本續抽。共跑 30 輪。每一輪以 seed 42 從 54 個特徵抽一組 7 個候選特徵，該輪所有大小與八種方法共用這組特徵，下一輪再重抽。每個大小在每一輪先暖機五次，再量一次 split。
-
-候選特徵每輪重抽，因為 CudaTree 原生 split 的耗時會隨候選特徵的不同值數量改變，整批只用一組特徵會讓結果偏向那組特徵。同一輪共用特徵讓不同大小可以直接比較。舊版固定特徵或每次獨立重抽的輸出目錄不能續用，腳本會拒絕，請改用新目錄。
-
-```bash
-# 跑參考圖的完整節點大小
-bash experiments/data_level/run_team_experiments.sh ablation-fixed "$arch" results/data_level/team-ablation-fixed
 
 # 只跑指定的大小
-bash experiments/data_level/run_team_experiments.sh ablation-fixed "$arch" results/data_level/team-ablation-fixed-large 400000 500000
+bash experiments/data_level/run_team_experiments.sh ablation "$arch" results/data_level/team-ablation-large 400000 500000
 ```
 
-固定大小版沿用八種方法和相同的計時界線。每輪先把該節點的候選特徵索引排好並放到 GPU，再量原生 CudaTree DFS 及六種 GPU 直連 data-level。原生 ranger 仍用 CPU 上的同一批樣本。這個模式只量人工取出的節點，沒有完整建樹耗時。
+`all` 會用預設大小跑同一個實驗 3。舊版輸出目錄的大小或特徵抽法不同時，腳本會拒絕續用，請改用新目錄。
+
+圖為雙面板折線圖。左圖顯示 5k～100k，右圖顯示全範圍。縱軸是同大小原生 ranger 的平均延遲除以各方法的平均延遲。
 
 | `ablation-fixed-nodes/` 內的檔案 | 內容 |
 |---|---|
-| `speedup.png` | 各大小相對原生 ranger 的加速倍數 |
+| `speedup.png` | 各大小相對原生 ranger 的加速倍數，七條曲線與 1× 基準 |
 | `latency.png` | 八種方法在各大小的 split 耗時 |
-| `comparison.csv` | 各大小的量測次數、延遲及速度比 |
-| `nodes.csv` | 每輪每個大小的八種方法耗時，`candidate_features` 欄記錄該次的候選特徵 |
+| `comparison.csv` | 各大小的量測次數、延遲、速度比及中位數 |
+| `nodes.csv` | 每輪每個大小的八種方法耗時與切分結果，`candidate_features` 欄記錄該次的候選特徵 |
 | `manifest.json` | 裝置、大小、輪數、特徵抽法與輸出雜湊 |
 
-### 只人工補量 400k 和 500k
+### 選用：實際 CudaTree DFS 節點
+
+`ablation-real` 改量原生 CudaTree 建 100 棵樹時，每個樣本數大於 5,000 的 DFS 節點。抽樣清單沿用實驗 2 的去重 bootstrap，各方法使用該節點的樣本與 CudaTree 抽到的候選特徵。因 bootstrap 去重，最大的節點約為 36.7 萬筆，量不到 400k 和 500k。
 
 ```bash
-bash experiments/data_level/run_team_experiments.sh ablation-mixed "$arch" results/data_level/team-ablation-mixed
+bash experiments/data_level/run_team_experiments.sh ablation-real "$arch" results/data_level/team-ablation-real
 ```
 
-指令先量 100 棵樹的實際 DFS 節點，再只人工量 400k 和 500k，各跑 30 輪，特徵抽法同上。合併圖在 `ablation-mixed/speedup.png` 和 `ablation-mixed/latency.png`。折線表示實際節點，空心菱形表示兩個人工測點。速度比以同一組節點的原生 ranger 為基準。`ablation-mixed/comparison.csv` 的 `source` 欄標示資料來源。
+結果在 `ablation-real-nodes/`，檔案格式同上，`nodes.csv` 改為每個實際節點一列。
 
 <a id="publish-results"></a>
 
 ## 回傳與發布結果
 
-組員跑完後，回傳 `threshold/` 的五張 PNG、`comparison.csv`、`manifest.json`，以及 `ablation-real-nodes/` 的 `speedup.png`、`latency.png`、`comparison.csv`、`nodes.csv`、`manifest.json`。
+組員跑完後，回傳 `threshold/` 的五張 PNG、`comparison.csv`、`manifest.json`，以及 `ablation-fixed-nodes/` 的 `speedup.png`、`latency.png`、`comparison.csv`、`nodes.csv`、`manifest.json`。
 
 更新 GitHub 上的圖集時，將選定的 PNG 放到 `experiments/data_level/figures/`，對應的 CSV 和 `manifest.json` 放到 `experiments/data_level/summaries/`。核對圖表和數據來自同一輪，並在同一筆 commit 更新它們、[圖集 README](experiments/data_level/README.md) 和 [圖片索引](experiments/data_level/summaries/image-inventory.md)／[JSON 索引](experiments/data_level/summaries/image-inventory.json)。如果只有重跑本機腳本，GitHub 圖集會繼續顯示上次發布的結果。
 

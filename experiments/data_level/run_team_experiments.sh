@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -lt 3 || ! $1 =~ ^(smoke|threshold|ablation|ablation-fixed|ablation-mixed|all)$ || ! $2 =~ ^[0-9]+$ ||
-      ( $# -gt 3 && $1 != ablation-fixed ) ]]; then
-  echo "Usage: bash $0 {smoke|threshold|ablation|ablation-fixed|ablation-mixed|all} CUDA_ARCH OUTPUT_DIR [NODE_SIZE ...]" >&2
+if [[ $# -lt 3 || ! $1 =~ ^(smoke|threshold|ablation|ablation-real|all)$ || ! $2 =~ ^[0-9]+$ ||
+      ( $# -gt 3 && $1 != ablation ) ]]; then
+  echo "Usage: bash $0 {smoke|threshold|ablation|ablation-real|all} CUDA_ARCH OUTPUT_DIR [NODE_SIZE ...]" >&2
   exit 2
 fi
 mode=$1
@@ -12,14 +12,6 @@ output=$(realpath -m "$3")
 shift 3
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
-if [[ "$mode" == ablation-mixed ]]; then
-  runner="$root/experiments/data_level/run_team_experiments.sh"
-  bash "$runner" ablation "$arch" "$output"
-  bash "$runner" ablation-fixed "$arch" "$output" 400000 500000
-  MPLCONFIGDIR="$output/ablation-mixed/matplotlib-cache" python experiments/data_level/cudatree/paired_dfs.py \
-    --combine "$output/ablation-real-nodes" "$output/ablation-fixed-nodes" --output "$output/ablation-mixed"
-  exit
-fi
 build="$root/build/data-level-team/sm$arch"
 python_bin=$(command -v python)
 cudatree_python=$(realpath -m -s "${PP_CUDATREE_PYTHON:-experiments/data_level/cudatree/env/bin/python}")
@@ -48,7 +40,7 @@ if [[ ! -f "$csv" || ! -f "${csv%.csv}.json" ]]; then
   "$python_bin" data_prepare/prepare_benchmark_datasets.py --datasets covertype --sizes 0
 fi
 
-if [[ "$mode" != ablation && "$mode" != ablation-fixed ]]; then
+if [[ "$mode" != ablation && "$mode" != ablation-real ]]; then
   build_target cudatree-optimized cudatree_data_level -DPP_CUDA_SERIAL_FOUR_OPT=ON \
     -DPP_CUDA_SERIAL_GPU_RANKS=ON -DPP_BUILD_CUDATREE_BRIDGE=ON
   build_target ranger-original pp_ranger_cli -DPP_CUDA_SERIAL_NO_OPT=ON
@@ -70,7 +62,11 @@ if [[ "$mode" != threshold ]]; then
   if [[ "$mode" == smoke ]]; then
     trees=1
   fi
-  if [[ "$mode" == ablation-fixed ]]; then
+  # Experiment 3 uses sampled fixed-size nodes. Smoke and ablation-real
+  # measure the nodes of native CudaTree trees instead.
+  source_kind=real
+  if [[ "$mode" == ablation || "$mode" == all ]]; then
+    source_kind=fixed
     paired="$output/ablation-fixed-nodes"
     sizes=("$@")
     if [[ ${#sizes[@]} -eq 0 ]]; then
@@ -91,14 +87,14 @@ if [[ "$mode" != threshold ]]; then
     "$python_bin" -c 'import json, sys
 with open(sys.argv[1]) as handle:
     record = json.load(handle)
-if sys.argv[3] == "ablation-fixed":
+if sys.argv[3] == "fixed":
     matches = (record["details"]["fixed_sizes"] == sorted(set(map(int, sys.argv[4:]))) and
                record["details"].get("feature_selection") == "redrawn per round, shared across sizes")
 else:
     matches = record["trees"] == int(sys.argv[2])
 if not matches:
     sys.exit("Existing ablation has different settings. Choose a different output directory.")
-' "$paired/record.json" "$trees" "$mode" "${sizes[@]:-}"
+' "$paired/record.json" "$trees" "$source_kind" "${sizes[@]:-}"
   fi
   if [[ ! -f "$paired/manifest.json" ]]; then
     if [[ ! -f "$paired/record.json" ]]; then
