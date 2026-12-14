@@ -99,7 +99,7 @@ python experiments/data_level/threshold/run_covertype_data_level.py --plot-only 
 
 共跑 30 輪。每一輪以 seed 42 從 54 個特徵抽一組 7 個候選特徵，該輪所有大小與八種方法共用這組特徵，下一輪再重抽。候選特徵每輪重抽，因為 CudaTree 原生 split 的耗時會隨候選特徵的不同值數量改變，整批只用一組特徵會讓結果偏向那組特徵。同一輪共用特徵讓不同大小可以直接比較。
 
-每個大小在每一輪先把各候選特徵的節點索引排好並放到 GPU，八種方法各暖機五次，再輪流各量一次 split，並核對六種 data-level 的切分特徵、位置及兩側 impurity。計時涵蓋從節點狀態到取回最佳 split 的搜尋。CudaTree 與六種 data-level 變體都直接讀取相同的 GPU 節點索引和候選特徵緩衝區，計入各自搜尋中的排序及回傳。原生 ranger 用單執行緒在 CPU 上搜尋同一批樣本。全資料初始化、GPU ranks 準備與節點索引上傳均排除。
+每個大小在每一輪先把各候選特徵的節點索引排好並放到 GPU，八種方法各暖機五次，再輪流各量一次 split，並核對六種 data-level 的切分特徵、位置及兩側 impurity。計時涵蓋從節點狀態到取回最佳 split 的搜尋。CudaTree 與六種 data-level 變體都直接讀取相同的 GPU 節點索引和候選特徵緩衝區，並計入取回結果的時間。CudaTree 與實際建樹時相同，直接使用建樹流程已依各特徵排好的節點索引，搜尋中不需排序；六種 data-level 變體只讀取節點 ID，對每個候選特徵自行 gather 並排序，這段排序計入時間。原生 ranger 用單執行緒在 CPU 上搜尋同一批樣本。全資料初始化、GPU ranks 準備與節點索引上傳均排除。
 
 單獨跑實驗 3：
 
