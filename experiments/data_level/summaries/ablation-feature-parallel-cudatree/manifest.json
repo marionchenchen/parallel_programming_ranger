@@ -1,0 +1,140 @@
+{
+  "status": "passed",
+  "variants": {
+    "original": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "workspace": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "blockscan": [
+      0,
+      1,
+      0,
+      0
+    ],
+    "rank": [
+      0,
+      0,
+      1,
+      0
+    ],
+    "histogram": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "workspace_blockscan": [
+      1,
+      1,
+      0,
+      0
+    ],
+    "workspace_blockscan_rank": [
+      1,
+      1,
+      1,
+      0
+    ],
+    "workspace_blockscan_histogram": [
+      1,
+      1,
+      0,
+      1
+    ],
+    "workspace_rank_histogram": [
+      1,
+      0,
+      1,
+      1
+    ],
+    "workspace_rank": [
+      1,
+      0,
+      1,
+      0
+    ],
+    "workspace_histogram": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "all_feature_parallel": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "all": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "cudatree": null
+  },
+  "pp_base": "/home/willi/Codes/PP/results/node_ablation_20261211_feature_parallel",
+  "cudatree_base": "/home/willi/Codes/PP/results/cudatree_node_20261211_retry2",
+  "base_summary_sha256": "01a54440e96631500d76415110da7efc4acc05dac0ebbb28a1f63ac9ba23b0aa",
+  "cudatree_runs_sha256": "8b8fb8221e5355fa44843ea7b485fb3e0f920c32cdb0f373ca11ce6ca4f27dfe",
+  "pp_curves_unchanged": true,
+  "data_sha256": "7c43e1e28d55bcd9d1db90c5e1a11b5e0a6c5b1340b376ff75395257f096baf5",
+  "rounds": 3,
+  "sizes": [
+    5000,
+    10000,
+    15000,
+    20000,
+    25000,
+    30000,
+    35000,
+    40000,
+    45000,
+    50000,
+    55000,
+    60000,
+    65000,
+    70000,
+    75000,
+    80000,
+    85000,
+    90000,
+    95000,
+    100000,
+    200000,
+    300000,
+    400000,
+    500000
+  ],
+  "cudatree_scope": "native RandomClassifierTree.__gini DFS data-level split; no BFS or forest training",
+  "cudatree_timing": "host wall time: candidate feature upload, five native DFS kernels, result/threshold-ID copies and sync",
+  "cudatree_excluded": "CSV, compilation, upload, per-node presort/index preparation and CPU oracle",
+  "cudatree_validation": "CPU weighted-Gini oracle with native DIFF_THRESHOLD=1e-5; absolute tolerance 2e-6; not exact ranger equivalence",
+  "statistics": "shared original ranger mean / three-round mean latency",
+  "feature_parallel_base": "/home/willi/Codes/PP/results/node_ablation_20261211_feature_parallel",
+  "extra_validation": {
+    "exhaustive_oracle_cases": 434,
+    "threaded_split_count_pairs": 192,
+    "threaded_modes": [
+      "overlapping streams",
+      "profiling"
+    ],
+    "compute_sanitizer_errors": 0
+  },
+  "all_existing_13_curves_unchanged": true,
+  "measurement_caveat": "Round 3 at 400k and 500k has large latency spikes. All observations retained; means and sample standard deviations reported; no claim of a stable speedup over serial all-four.",
+  "speedup_axes": {
+    "scale": "linear",
+    "detail_tick_step": 5,
+    "full_range_tick_step": 10
+  },
+  "base_manifest_sha256": "5a85323b31f01eb6c98cc813c0f48aec5618da45b7c46cd6648e264964e61927"
+}

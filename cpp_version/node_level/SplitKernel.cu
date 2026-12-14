@@ -61,7 +61,7 @@ __global__ void splitKernel(const Node* nodes, const Feature* features, const do
   for (std::size_t rank = 0; rank < node.feature_count; ++rank) {
     const auto feature = features[node.first_feature + rank];
     const auto offset = feature.offset;
-    if (resident.chunked && (feature.sorted || feature.resident)) continue;  // scanned by the chunked kernels
+    if (node.chunked && (feature.sorted || feature.resident)) continue;  // data-level: scanned by the chunked kernels
     if (feature.sorted) {
       // Node-level scan: this block walks the whole sorted feature, a chunk at a time.
       for (std::size_t label = tid; label < classes; label += blockDim.x) carries[label] = 0;
@@ -406,11 +406,14 @@ __global__ void mergeKernel(const unsigned* node_chunks, const Split* chunk_best
 } // namespace
 
 __global__ void partitionKernel(const PartitionTask* tasks, const double* x, std::size_t rows,
-    const unsigned* source, unsigned* target, unsigned classes, const unsigned* labels, unsigned* left_counts) {
+    const unsigned* source, unsigned* target, unsigned classes, const unsigned* labels, unsigned* left_counts,
+    const unsigned* task_ids) {
   __shared__ unsigned counts[32];
   __shared__ unsigned warp_left[8], warp_valid[8];
   const unsigned tid = threadIdx.x, lane = tid % 32, warp = tid / 32, warps = blockDim.x / 32;
-  const auto task = tasks[blockIdx.x];
+  //hybrid function: node-level partition runs on the subset of tasks in task_ids (all tasks when null)
+  const unsigned task_id = task_ids ? task_ids[blockIdx.x] : blockIdx.x;
+  const auto task = tasks[task_id];
   const double* column = x + task.column * rows;
   if (tid < classes) counts[tid] = 0;
   unsigned carry_left = 0, carry_right = 0;
@@ -447,7 +450,108 @@ __global__ void partitionKernel(const PartitionTask* tasks, const double* x, std
     carry_right += chunk_valid - chunk_left;
     __syncthreads();
   }
-  if (tid < classes) left_counts[std::size_t(blockIdx.x) * classes + tid] = counts[tid];
+  if (tid < classes) left_counts[std::size_t(task_id) * classes + tid] = counts[tid];
+}
+
+//hybrid function: data-level partition. Count, scan chunk offsets per task, then stable scatter per chunk.
+__device__ unsigned findPartitionJob(const PartitionJob* jobs, unsigned count, unsigned chunk) {
+  unsigned lo = 0, hi = count;  // last job whose chunk_begin <= chunk
+  while (hi - lo > 1) {
+    const unsigned mid = (lo + hi) / 2;
+    if (jobs[mid].chunk_begin <= chunk) lo = mid; else hi = mid;
+  }
+  return lo;
+}
+
+__global__ void partitionCountKernel(const PartitionTask* tasks, const PartitionJob* jobs, unsigned job_count,
+    const double* x, std::size_t rows, const unsigned* source, unsigned classes, const unsigned* labels,
+    unsigned* chunk_left, unsigned* left_counts) {
+  __shared__ unsigned counts[32];
+  __shared__ unsigned warp_left[part_threads / 32];
+  const unsigned tid = threadIdx.x, lane = tid % 32, warp = tid / 32;
+  const auto job = jobs[findPartitionJob(jobs, job_count, blockIdx.x)];
+  const auto task = tasks[job.task];
+  const double* column = x + task.column * rows;
+  const std::size_t base = std::size_t(blockIdx.x - job.chunk_begin) * part_chunk;
+  const std::size_t last = base + part_chunk < task.count ? base + part_chunk : task.count;
+  if (tid < classes) counts[tid] = 0;
+  __syncthreads();
+  unsigned left = 0;
+  for (auto i = base + tid; i < last; i += part_threads) {
+    const unsigned row = source[task.start + i];
+    if (column[row] <= task.threshold) {
+      ++left;
+      atomicAdd(&counts[labels[row]], 1u);
+    }
+  }
+  for (unsigned offset = 16; offset > 0; offset /= 2) left += __shfl_down_sync(0xffffffffu, left, offset);
+  if (lane == 0) warp_left[warp] = left;
+  __syncthreads();
+  if (tid == 0) {
+    unsigned total = 0;
+    for (unsigned w = 0; w < part_threads / 32; ++w) total += warp_left[w];
+    chunk_left[blockIdx.x] = total;
+  }
+  if (tid < classes && counts[tid]) atomicAdd(&left_counts[std::size_t(job.task) * classes + tid], counts[tid]);
+}
+
+// Exclusive prefix of the left counts of each task's chunks. One block per task; tasks have few chunks.
+__global__ void partitionPrefixKernel(const PartitionJob* jobs, unsigned job_count, unsigned total_chunks,
+    unsigned* chunk_left) {
+  if (threadIdx.x != 0) return;
+  const auto first = jobs[blockIdx.x].chunk_begin;
+  const auto last = blockIdx.x + 1 < job_count ? jobs[blockIdx.x + 1].chunk_begin : total_chunks;
+  unsigned running = 0;
+  for (auto chunk = first; chunk < last; ++chunk) {
+    const unsigned count = chunk_left[chunk];
+    chunk_left[chunk] = running;
+    running += count;
+  }
+}
+
+// Same stable order as partitionKernel: chunk c's left samples start after the left samples of chunks < c.
+__global__ void partitionScatterKernel(const PartitionTask* tasks, const PartitionJob* jobs, unsigned job_count,
+    const double* x, std::size_t rows, const unsigned* source, unsigned* target, const unsigned* chunk_left) {
+  __shared__ unsigned warp_left[part_threads / 32], warp_valid[part_threads / 32];
+  const unsigned tid = threadIdx.x, lane = tid % 32, warp = tid / 32, warps = part_threads / 32;
+  const auto job = jobs[findPartitionJob(jobs, job_count, blockIdx.x)];
+  const auto task = tasks[job.task];
+  const double* column = x + task.column * rows;
+  const std::size_t chunk_base = std::size_t(blockIdx.x - job.chunk_begin) * part_chunk;
+  const std::size_t last = chunk_base + part_chunk < task.count ? chunk_base + part_chunk : task.count;
+  unsigned carry_left = chunk_left[blockIdx.x];
+  unsigned carry_right = static_cast<unsigned>(chunk_base) - carry_left;
+  for (std::size_t base = chunk_base; base < last; base += part_threads) {
+    const auto index = base + tid;
+    const bool valid = index < last;
+    const unsigned row = valid ? source[task.start + index] : 0;
+    const bool go_left = valid && column[row] <= task.threshold;
+    const auto left_mask = __ballot_sync(0xffffffffu, go_left);
+    const auto valid_mask = __ballot_sync(0xffffffffu, valid);
+    const unsigned below = (1u << lane) - 1u;
+    if (lane == 0) {
+      warp_left[warp] = __popc(left_mask);
+      warp_valid[warp] = __popc(valid_mask);
+    }
+    __syncthreads();
+    unsigned before_left = 0, before_right = 0, step_left = 0, step_valid = 0;
+    for (unsigned w = 0; w < warps; ++w) {
+      if (w < warp) {
+        before_left += warp_left[w];
+        before_right += warp_valid[w] - warp_left[w];
+      }
+      step_left += warp_left[w];
+      step_valid += warp_valid[w];
+    }
+    if (valid) {
+      const unsigned left_rank = carry_left + before_left + __popc(left_mask & below);
+      const unsigned right_rank = carry_right + before_right + __popc(valid_mask & ~left_mask & below);
+      target[task.start + (go_left ? left_rank : task.left + right_rank)] = row;
+    }
+    carry_left += step_left;
+    carry_right += step_valid - step_left;
+    __syncthreads();
+  }
 }
 
 void launchSortedScan(const Node* nodes, const SortJob* jobs, unsigned job_count, unsigned total_chunks,
@@ -472,10 +576,21 @@ void launchMerge(const unsigned* node_chunks, const Split* chunk_best, const uns
   mergeKernel<<<node_count, scan_threads, 0, stream>>>(node_chunks, chunk_best, node_hists, hist_best, results);
 }
 
-void launchPartition(const PartitionTask* tasks, unsigned count, const double* x, std::size_t rows,
-    const unsigned* source, unsigned* target, unsigned classes, const unsigned* labels, unsigned* left_counts,
-    cudaStream_t stream) {
-  partitionKernel<<<count, 128, 0, stream>>>(tasks, x, rows, source, target, classes, labels, left_counts);
+void launchPartition(const PartitionTask* tasks, const unsigned* task_ids, unsigned count, const double* x,
+    std::size_t rows, const unsigned* source, unsigned* target, unsigned classes, const unsigned* labels,
+    unsigned* left_counts, cudaStream_t stream) {
+  partitionKernel<<<count, 128, 0, stream>>>(tasks, x, rows, source, target, classes, labels, left_counts, task_ids);
+}
+
+//hybrid function
+void launchChunkedPartition(const PartitionTask* tasks, const PartitionJob* jobs, unsigned job_count,
+    unsigned total_chunks, const double* x, std::size_t rows, const unsigned* source, unsigned* target,
+    unsigned classes, const unsigned* labels, unsigned* chunk_left, unsigned* left_counts, cudaStream_t stream) {
+  partitionCountKernel<<<total_chunks, part_threads, 0, stream>>>(tasks, jobs, job_count, x, rows, source, classes,
+      labels, chunk_left, left_counts);
+  partitionPrefixKernel<<<job_count, 32, 0, stream>>>(jobs, job_count, total_chunks, chunk_left);
+  partitionScatterKernel<<<total_chunks, part_threads, 0, stream>>>(tasks, jobs, job_count, x, rows, source, target,
+      chunk_left);
 }
 
 void launchGatherKeys(const SortSegment* segments, unsigned count, const unsigned* sample_rows,

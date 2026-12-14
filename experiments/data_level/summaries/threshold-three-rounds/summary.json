@@ -1,0 +1,54 @@
+[
+  {
+    "condition": "ranger",
+    "threshold": null,
+    "rounds": 3,
+    "mean_seconds": 244.73198262233333,
+    "stdev_seconds": 3.187547674179695,
+    "min_seconds": 242.611140929,
+    "max_seconds": 248.397587351,
+    "mean_total_seconds": 253.278566579,
+    "cuda_split_calls": 0,
+    "ranger_split_calls": 1266212,
+    "speedup_vs_ranger": 1.0
+  },
+  {
+    "condition": "threshold_10000",
+    "threshold": 10000,
+    "rounds": 3,
+    "mean_seconds": 207.366171727,
+    "stdev_seconds": 4.665745664839882,
+    "min_seconds": 203.069395243,
+    "max_seconds": 212.329247606,
+    "mean_total_seconds": 217.0736219736667,
+    "cuda_split_calls": 12345,
+    "ranger_split_calls": 1253867,
+    "speedup_vs_ranger": 1.180192413179744
+  },
+  {
+    "condition": "threshold_20000",
+    "threshold": 20000,
+    "rounds": 3,
+    "mean_seconds": 172.008738598,
+    "stdev_seconds": 0.707590757245257,
+    "min_seconds": 171.598715282,
+    "max_seconds": 172.82579219899998,
+    "mean_total_seconds": 181.56181074133335,
+    "cuda_split_calls": 6632,
+    "ranger_split_calls": 1259580,
+    "speedup_vs_ranger": 1.4227880781934814
+  },
+  {
+    "condition": "threshold_30000",
+    "threshold": 30000,
+    "rounds": 3,
+    "mean_seconds": 165.61227336,
+    "stdev_seconds": 4.182839470542329,
+    "min_seconds": 162.999859364,
+    "max_seconds": 170.43666396199998,
+    "mean_total_seconds": 175.06807105266668,
+    "cuda_split_calls": 4632,
+    "ranger_split_calls": 1261580,
+    "speedup_vs_ranger": 1.4777406146122198
+  }
+]

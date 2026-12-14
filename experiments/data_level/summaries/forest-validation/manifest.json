@@ -1,0 +1,18 @@
+{
+  "command": [
+    "experiments/run.py",
+    "--binary",
+    "build-PPfinal/pp_ranger_cli",
+    "--output",
+    "results/validation_cuda_optimizations_20261210/forest",
+    "--quick",
+    "--cuda"
+  ],
+  "cuda_requested": true,
+  "data": "/home/willi/Codes/PP/results/validation_cuda_optimizations_20261210/forest/synthetic.csv",
+  "data_sha256": "29ff349f4097eda172a3d118531d19455cff4b38dd234834897297b37c83dbeb",
+  "binary_sha256": "047b60557ae4c11d330ebbc76538da602dc24dabdfcce297b6bbaa27e4df69d0",
+  "comparisons": 24,
+  "status": "passed",
+  "profile": false
+}

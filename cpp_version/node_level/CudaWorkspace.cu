@@ -126,6 +126,9 @@ public:
     return bytes;
   }
 
+  void setPartitionThreshold(std::size_t threshold) override { partition_threshold = threshold; }
+  const unsigned* deviceSamples() const override { return current_samples; }
+
   void beginTree(const std::vector<unsigned>& rows) override {
     samples_a.reserve(rows.size());
     samples_b.reserve(rows.size());
@@ -140,10 +143,43 @@ public:
     partition_tasks.reserve(tasks.size());
     partition_counts.reserve(tasks.size() * classes);
     partition_tasks.upload(tasks, resources.stream);
-    launchPartition(partition_tasks.data, static_cast<unsigned>(tasks.size()), resident_x.data, x_rows,
-        current_samples, next_samples, static_cast<unsigned>(classes), resident_labels.data, partition_counts.data,
-        resources.stream);
-    check(cudaGetLastError(), "launch device partition");
+    //hybrid function: large tasks use the multi-block partition, the rest one block per task
+    std::vector<unsigned> small_ids;
+    std::vector<PartitionJob> jobs;
+    unsigned total_chunks = 0;
+    for (std::size_t t = 0; t < tasks.size(); ++t) {
+      if (tasks[t].count > partition_threshold) {
+        jobs.push_back({static_cast<unsigned>(t), total_chunks});
+        total_chunks += static_cast<unsigned>((tasks[t].count + part_chunk - 1) / part_chunk);
+      } else {
+        small_ids.push_back(static_cast<unsigned>(t));
+      }
+    }
+    timing.data_level_partitions += jobs.size();
+    if (jobs.empty()) {
+      launchPartition(partition_tasks.data, nullptr, static_cast<unsigned>(tasks.size()), resident_x.data, x_rows,
+          current_samples, next_samples, static_cast<unsigned>(classes), resident_labels.data, partition_counts.data,
+          resources.stream);
+      check(cudaGetLastError(), "launch device partition");
+    } else {
+      check(cudaMemsetAsync(partition_counts.data, 0, tasks.size() * classes * sizeof(unsigned), resources.stream),
+          "clear partition counts");
+      if (!small_ids.empty()) {
+        partition_ids.reserve(small_ids.size());
+        partition_ids.upload(small_ids, resources.stream);
+        launchPartition(partition_tasks.data, partition_ids.data, static_cast<unsigned>(small_ids.size()),
+            resident_x.data, x_rows, current_samples, next_samples, static_cast<unsigned>(classes),
+            resident_labels.data, partition_counts.data, resources.stream);
+        check(cudaGetLastError(), "launch node-level partition");
+      }
+      partition_jobs.reserve(jobs.size());
+      partition_chunk_left.reserve(total_chunks);
+      partition_jobs.upload(jobs, resources.stream);
+      launchChunkedPartition(partition_tasks.data, partition_jobs.data, static_cast<unsigned>(jobs.size()),
+          total_chunks, resident_x.data, x_rows, current_samples, next_samples, static_cast<unsigned>(classes),
+          resident_labels.data, partition_chunk_left.data, partition_counts.data, resources.stream);
+      check(cudaGetLastError(), "launch data-level partition");
+    }
     std::vector<unsigned> counts_out(tasks.size() * classes);
     check(cudaMemcpyAsync(counts_out.data(), partition_counts.data, counts_out.size() * sizeof(unsigned),
         cudaMemcpyDeviceToHost, resources.stream), "download partition counts");
@@ -178,8 +214,11 @@ public:
     std::vector<unsigned> node_chunks(batch.nodes.size() + 1);
     unsigned chunk_total = 0;
     std::vector<int> segment_begin(segment_count), segment_end(segment_count);
+    //hybrid function: chunked is per node, so one batch can mix data-level and node-level nodes
+    std::size_t chunked_nodes = 0;
+    for (const auto& node : batch.nodes) chunked_nodes += node.chunked;
     if (segment_count) {
-      if (!batch.chunked && threads != static_cast<int>(scan_threads)) {
+      if (chunked_nodes < batch.nodes.size() && threads != static_cast<int>(scan_threads)) {
         throw std::invalid_argument("Node-level GPU sorting requires 128 threads per block");
       }
       if (batch.sorted_total >= static_cast<std::size_t>(std::numeric_limits<int>::max())) {
@@ -205,8 +244,8 @@ public:
       node_hists[n] = static_cast<unsigned>(hist_jobs.size());
       for (std::size_t rank = 0; rank < node.feature_count; ++rank) {
         const auto& feature = batch.features[node.first_feature + rank];
-        if (!batch.chunked) {
-          continue;  // one block per node scans its own features
+        if (!node.chunked) {
+          continue;  // node-level: one block per node scans its own features
         }
         if (feature.sorted) {
           jobs.push_back({feature.offset, node.samples, feature.value_offset, rank, n, chunk_total});
@@ -221,7 +260,7 @@ public:
     }
     node_chunks[batch.nodes.size()] = chunk_total;
     node_hists[batch.nodes.size()] = static_cast<unsigned>(hist_jobs.size());
-    if (batch.chunked && job_index != segment_count) throw std::logic_error("Sort segments do not match sorted features");
+    if (chunked_nodes == batch.nodes.size() && job_index != segment_count) throw std::logic_error("Sort segments do not match sorted features");
     sort_jobs.reserve(jobs.size());
     node_chunk_buffer.reserve(node_chunks.size());
     node_hist_buffer.reserve(node_hists.size());
@@ -266,13 +305,13 @@ public:
     }
     check(cudaEventRecord(resources.start, resources.stream), "record split start");
     const ResidentView kernel_view{resident_ranks.data, resident_values.data, resident_labels.data, rows_source, stride,
-        sorted_keys.data, resident_sort_values.data, batch.chunked};
+        sorted_keys.data, resident_sort_values.data};
     launchSplitKernel(nodes.data, features.data, values.data, labels.data, counts.data,
         histogram_values.data, histogram_counts.data, kernel_view, batch.classes,
         results.data, static_cast<unsigned>(output.size()), threads, resources.stream);
     check(cudaGetLastError(), "launch node-level split kernel");
     const auto& view = kernel_view;
-    if (batch.chunked && !hist_jobs.empty()) {
+    if (!hist_jobs.empty()) {
       if (hist_cells) {
         check(cudaMemsetAsync(histograms.data, 0, hist_cells * sizeof(unsigned), resources.stream), "clear histograms");
       }
@@ -280,14 +319,14 @@ public:
           counts.data, view, static_cast<unsigned>(batch.classes), histograms.data, hist_best.data, resources.stream);
       check(cudaGetLastError(), "launch resident histograms");
     }
-    if (batch.chunked && segment_count) {
+    if (!jobs.empty()) {
       launchSortedScan(nodes.data, sort_jobs.data, static_cast<unsigned>(jobs.size()), chunk_total,
           node_chunk_buffer.data, static_cast<unsigned>(output.size()), sorted_keys.data, resident_sort_values.data,
           counts.data, static_cast<unsigned>(batch.classes), chunk_counts.data, chunk_best.data, results.data,
           resources.stream);
       check(cudaGetLastError(), "launch chunked sorted scan");
     }
-    if (batch.chunked && (segment_count || !hist_jobs.empty())) {
+    if (!jobs.empty() || !hist_jobs.empty()) {
       launchMerge(node_chunk_buffer.data, chunk_best.data, node_hist_buffer.data, hist_best.data,
           static_cast<unsigned>(output.size()), results.data, resources.stream);
       check(cudaGetLastError(), "launch split merge");
@@ -326,6 +365,9 @@ public:
     resident_x.release();
     partition_tasks.release();
     partition_counts.release();
+    partition_ids.release();
+    partition_jobs.release();
+    partition_chunk_left.release();
     resident_ranks.release();
     resident_values.release();
     resident_labels.release();
@@ -368,6 +410,10 @@ private:
   Buffer<Split> chunk_best, hist_best;
   Buffer<unsigned> samples_a, samples_b, partition_counts;
   Buffer<PartitionTask> partition_tasks;
+  //hybrid function
+  Buffer<unsigned> partition_ids, partition_chunk_left;
+  Buffer<PartitionJob> partition_jobs;
+  std::size_t partition_threshold = std::numeric_limits<std::size_t>::max();
   Buffer<double> resident_x;
   unsigned* current_samples = nullptr;
   unsigned* next_samples = nullptr;

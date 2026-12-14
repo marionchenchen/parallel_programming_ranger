@@ -15,6 +15,9 @@ namespace node_level {
 struct Node {
   std::size_t id, first_feature, feature_count, samples, min_bucket, class_offset;
   std::size_t sample_offset = 0;
+  //hybrid function: data-level node. Its resident and GPU-sorted features are split into chunks
+  // scanned by many blocks; otherwise one block scans the whole node (node-level).
+  bool chunked = false;
 };
 
 constexpr std::size_t max_histogram_values = 32;
@@ -69,7 +72,6 @@ struct Batch {
   std::vector<unsigned> sample_rows;
   std::vector<SortSegment> segments;
   std::size_t sorted_total = 0;
-  bool chunked = false;
   // Samples live on the GPU: nodes address them through sample_offset (their Ranger start position).
   bool device_samples = false;
   std::size_t classes = 0;
@@ -110,7 +112,17 @@ RANGER_SPLIT_HD inline Split candidate(std::size_t rank, std::size_t position,
 struct Timing {
   double allocation = 0, upload = 0, kernel_wait = 0, kernel_event = 0, download = 0, gpu_sort = 0, partition = 0;
   std::size_t upload_bytes = 0, download_bytes = 0;
+  std::size_t data_level_partitions = 0;  //hybrid function: partition tasks split across blocks
+  //hybrid function: nodes searched through the data-level API, and the wall time of those calls
+  std::size_t data_level_calls = 0;
+  double data_level_search = 0;
 };
+
+//hybrid function: data-level partition. A large node is cut into chunks of part_chunk samples, one block each.
+struct PartitionJob {
+  unsigned task, chunk_begin;
+};
+constexpr unsigned part_threads = 256, part_items = 8, part_chunk = part_threads * part_items;
 
 enum class PrepOptimization { none, fused, ranked, resident, gpusort, chunked };
 
@@ -149,8 +161,6 @@ struct ResidentView {
   std::size_t stride;
   const unsigned* sorted_keys;
   const double* sort_values;
-  // Data-level hybrid: split one node's samples across blocks. Off keeps one block per node.
-  bool chunked;
 };
 
 class Backend {
@@ -164,6 +174,10 @@ public:
   virtual void beginTree(const std::vector<unsigned>&);
   // Returns left-child class counts, one row of `classes` per task.
   virtual std::vector<unsigned> partition(const std::vector<PartitionTask>&, std::size_t classes, Timing&);
+  //hybrid function: tasks with more than `threshold` samples use the multi-block (data-level) partition.
+  virtual void setPartitionThreshold(std::size_t) {}
+  //hybrid function: the current tree's samples on the GPU, addressed by Node::sample_offset.
+  virtual const unsigned* deviceSamples() const { return nullptr; }
 };
 
 constexpr std::size_t node_size_edges[] = {1, 64, 256, 1024, 4096};

@@ -1,0 +1,13 @@
+name: PP-cudatree
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - numpy=2.5.5
+  - pycuda=2025.1.2
+  - cuda-nvcc=12.9
+  - gxx_linux-64=12
+  - scikit-learn
+  - matplotlib-base
+  - cmake

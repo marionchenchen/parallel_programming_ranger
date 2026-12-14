@@ -1,0 +1,14 @@
+name: PPfinal
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - gxx_linux-64=12.4.0
+  - cmake=4.5.1
+  - cuda-nvcc=12.6.85
+  - cuda-cudart-dev=12.6.77
+  - cuda-driver-dev=12.6.77
+  - cuda-cccl=12.6.77
+  - cuda-sanitizer-api=12.6.77
+  - python=3.12
+  - matplotlib-base=3.11.2

@@ -79,7 +79,12 @@ if(RANGER_NODE_LEVEL_CUDA)
   target_sources(ranger PRIVATE node_level/CudaWorkspace.cu node_level/SplitKernel.cu)
   target_compile_definitions(ranger PUBLIC RANGER_NODE_LEVEL_CUDA)
   target_compile_options(ranger PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:--fmad=false>)
-  set_target_properties(ranger PROPERTIES CUDA_STANDARD 14 CUDA_STANDARD_REQUIRED ON)
+  # CUDA 13's CUB/Thrust require C++17; keep C++14 for older toolkits.
+  if(CMAKE_CUDA_COMPILER_VERSION VERSION_GREATER_EQUAL 13)
+    set_target_properties(ranger PROPERTIES CUDA_STANDARD 17 CUDA_STANDARD_REQUIRED ON)
+  else()
+    set_target_properties(ranger PROPERTIES CUDA_STANDARD 14 CUDA_STANDARD_REQUIRED ON)
+  endif()
   if(CMAKE_VERSION VERSION_LESS 3.18)
     if(NOT CMAKE_CUDA_ARCHITECTURES MATCHES "^[0-9]+$")
       message(FATAL_ERROR "CMake older than 3.18 requires one numeric CUDA architecture")
@@ -88,6 +93,26 @@ if(RANGER_NODE_LEVEL_CUDA)
     target_compile_options(ranger PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:-gencode=arch=compute_${arch},code=sm_${arch}>)
   else()
     set_property(TARGET ranger PROPERTY CUDA_ARCHITECTURES "${CMAKE_CUDA_ARCHITECTURES}")
+  endif()
+
+  # Hybrid: the data-level splitter is compiled from the teammate's unmodified sources, with the same options as
+  # his optimized build (four optimizations, GPU ranks, samples read directly from GPU memory).
+  option(RANGER_HYBRID_API "Build the hybrid that calls the data-level API (CMake >= 3.18)" ON)
+  if(RANGER_HYBRID_API AND NOT CMAKE_VERSION VERSION_LESS 3.18)
+    add_library(ranger_data_level STATIC data_level/src/split_cpu.cpp
+      ../experiments/data_level/ablation/split_cuda_ablation.cu)
+    target_include_directories(ranger_data_level PUBLIC data_level/include)
+    target_compile_definitions(ranger_data_level PRIVATE PP_HAS_CUDA=1 PP_ABLATION_WORKSPACE=1
+      PP_ABLATION_BLOCK_SCAN=1 PP_ABLATION_RANK=1 PP_ABLATION_HISTOGRAM=1
+      PP_CUDA_SERIAL_GPU_RANKS=1 PP_CUDATREE_DEVICE_SPLIT=1)
+    target_compile_options(ranger_data_level PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-ffp-contract=off>
+      $<$<COMPILE_LANGUAGE:CUDA>:--fmad=false>)
+    set_target_properties(ranger_data_level PROPERTIES CXX_STANDARD 17 CUDA_STANDARD 17
+      CUDA_STANDARD_REQUIRED ON CUDA_ARCHITECTURES "${CMAKE_CUDA_ARCHITECTURES}")
+    target_sources(ranger PRIVATE hybrid/HybridBackend.cu)
+    target_include_directories(ranger PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/hybrid")
+    target_compile_definitions(ranger PUBLIC RANGER_HYBRID_API)
+    target_link_libraries(ranger ranger_data_level)
   endif()
 endif()
 

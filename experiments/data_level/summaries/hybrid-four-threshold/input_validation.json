@@ -1,0 +1,10 @@
+{
+  "status": "passed",
+  "rows": 581012,
+  "features": 54,
+  "feature_values_identical": true,
+  "row_order_identical": true,
+  "labels": "CSV 1..7 mapped bijectively to CudaTree 0..6",
+  "split_oracle_cases": 434,
+  "split_oracle_status": "passed"
+}

@@ -1,0 +1,4 @@
+variant,sizes,faster_sizes,median_speedup_vs_all_four,geometric_mean_speedup_vs_all_four
+all_pinned,24,11,0.9940553815990035,0.9947375256141419
+all_gpu_validation,24,13,1.00156004541823,0.9922577171495027
+all_plan_cache,24,19,1.021724505698197,1.0270437205473744

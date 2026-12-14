@@ -93,6 +93,10 @@ public:
   std::string split_prepare = "sort";
   bool split_profile_cardinality = false;
   std::string split_partition = "host";
+  //hybrid function: -1 = off
+  long long split_hybrid_threshold = -1;
+  long long split_partition_threshold = -1;
+  std::string split_hybrid_engine = "api";
 
 private:
   // Display messages

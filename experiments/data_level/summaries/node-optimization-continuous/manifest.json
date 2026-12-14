@@ -1,0 +1,45 @@
+{
+  "status": "passed",
+  "data": "/home/willi/Codes/PP/results/node_optimization_comparison_20261210/continuous_100000x32_8class.csv",
+  "data_sha256": "fb1592319bca72f3d33f678070f5ae57869445b2ffb66e82d39cb65ab264fd58",
+  "binaries": {
+    "original": {
+      "path": "/home/willi/Codes/PP/results/node_optimization_comparison_20261210/binaries/original",
+      "sha256": "02d8a32fbc793cb49c71bc51923c9e125302fb74f887052322415e67068b7cd9"
+    },
+    "optimized": {
+      "path": "/home/willi/Codes/PP/results/node_optimization_comparison_20261210/binaries/optimized",
+      "sha256": "5f949978a6a1c760e6ec7f2a5c81cc77546b0f49df6897d7e10699614c39b414"
+    }
+  },
+  "sizes": [
+    128,
+    256,
+    512,
+    1000,
+    2000,
+    3000,
+    5000,
+    8000,
+    10000,
+    15000,
+    20000,
+    30000,
+    40000,
+    50000,
+    75000,
+    100000
+  ],
+  "mtry": 5,
+  "seed": 42,
+  "rounds": 3,
+  "repeats": 31,
+  "warmup": 5,
+  "scope": "single-node exact split; native single-thread ranger; warm resident data",
+  "timing": "host wall time; initialization/upload/rank preprocessing excluded",
+  "ordering": "alternate version order by round; alternate CPU/GPU order within each run",
+  "statistics": "pooled ranger median shared by both versions / each version's pooled CUDA median; matched ratios retained separately",
+  "split_validation": "all versions/rounds match ranger",
+  "measured_pairs": 2976,
+  "checked_pairs": 3456
+}

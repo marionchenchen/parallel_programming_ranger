@@ -1,0 +1,271 @@
+{
+  "status": "passed",
+  "variants": {
+    "original": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "workspace": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "blockscan": [
+      0,
+      1,
+      0,
+      0
+    ],
+    "rank": [
+      0,
+      0,
+      1,
+      0
+    ],
+    "histogram": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "workspace_blockscan": [
+      1,
+      1,
+      0,
+      0
+    ],
+    "workspace_blockscan_rank": [
+      1,
+      1,
+      1,
+      0
+    ],
+    "workspace_blockscan_histogram": [
+      1,
+      1,
+      0,
+      1
+    ],
+    "workspace_rank_histogram": [
+      1,
+      0,
+      1,
+      1
+    ],
+    "workspace_rank": [
+      1,
+      0,
+      1,
+      0
+    ],
+    "workspace_histogram": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "all_feature_parallel": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "all": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "cudatree": null,
+    "gpu_prepare_host": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "all_pinned": [
+      1,
+      0,
+      0
+    ],
+    "all_gpu_validation": [
+      0,
+      1,
+      0
+    ],
+    "all_plan_cache": [
+      0,
+      0,
+      1
+    ]
+  },
+  "added_variants": {
+    "all_pinned": [
+      1,
+      0,
+      0
+    ],
+    "all_gpu_validation": [
+      0,
+      1,
+      0
+    ],
+    "all_plan_cache": [
+      0,
+      0,
+      1
+    ]
+  },
+  "base": "/home/willi/Codes/PP/results/node_gpu_prepare_20261211",
+  "base_summary_sha256": "3608ceccaf2d0484cbe11fc61a1ee1369bc1355c3dd66ec2aa9d0b0898fcec5f",
+  "dataset": "/home/willi/Codes/PP/data/table1/covertype/rows_581012.csv",
+  "data_sha256": "7c43e1e28d55bcd9d1db90c5e1a11b5e0a6c5b1340b376ff75395257f096baf5",
+  "sizes": [
+    5000,
+    10000,
+    15000,
+    20000,
+    25000,
+    30000,
+    35000,
+    40000,
+    45000,
+    50000,
+    55000,
+    60000,
+    65000,
+    70000,
+    75000,
+    80000,
+    85000,
+    90000,
+    95000,
+    100000,
+    200000,
+    300000,
+    400000,
+    500000
+  ],
+  "rounds": 3,
+  "repeats": 1,
+  "warmup": 5,
+  "mtry": 7,
+  "seed": 42,
+  "scope": "single-node serial-feature all-four exact splitter; host node IDs uploaded on every call; no resident-ID reuse",
+  "methods": {
+    "pinned": "reusable pinned host buffer + CPU staging copy + async H2D, all staging costs included",
+    "gpu_validation": "ID bounds checking fused into GPU class counting; safe gather guards; error returned with final result, no extra validation round trip",
+    "plan_cache": "reuse exact n/features CUB storage queries; all input validation/copy/computation still repeated"
+  },
+  "timing": "host wall split time; same warmup policy; initial data/rank upload excluded and recorded separately",
+  "limitations": "plan cache measurement has repeated shapes after five warmups; first-use query cost remains in warmup; unseen shapes still query CUB",
+  "comparison": "same-session all-four control; previous curves and original shared ranger mean unchanged",
+  "source_sha256": {
+    "CMakeLists.txt": "553ad7358b478618a3d0d73298c0ec45fbbca0df56f806c43f6e2b18002c4ad7",
+    "experiments/ablation.cmake": "2126236e80aabe3432fa8d2667555b1d738019c002c91a51270ae73411787112",
+    "experiments/split_cuda_transfer.cu": "5d626d0c4d59766dd083ab390fa1900fbca10d77666a39b6bbe2f2d443b71201",
+    "experiments/split_cuda_ablation.cu": "a043f421faf9c5adfda046b7d3282600ada524c2e1ccbc0eec89e5bfbeaf0bf7",
+    "experiments/split_benchmark.cpp": "52196c641d01ea43662915e90f55bb0d98f145b0f717390ebd326b02f435d505",
+    "experiments/ranger_node.cpp": "efc6952c8c7553458c3ef1f89f3a72db992156637898fbd57d7e1c6b794911dc",
+    "include/pp/split.hpp": "cdfa56ffc9e26c26e4f78c5638511a7336d8111de8949a734397c3d338857d3b",
+    "include/pp/ranger_node.hpp": "5c048868bc5b4503352cb4961e9bf28f541eadc2e408fbf8ad60335a27973f9d",
+    "src/split_cpu.cpp": "18b4c528a2785728f44e563e693f22f954964c91cb9f2582a69270dbd964e210",
+    "tests/split_tests.cpp": "4705647289e897f6042d4710164b3ac7d28a6c892a6434078af8dd9eb8c62f74",
+    "tests/split_thread_tests.cpp": "1b0491222b12931b74daedbed80c690839870091f3b16f744082904a020662fb",
+    "tests/transfer_edge_tests.cpp": "1f91ab4a92dd34ac7ae1c318394523044c6caf359ccd276e8401e641c9402a8b",
+    "scripts/benchmark_transfer_preparation.py": "8cb3f149155eeb1b7a890638bb2294041d799c54be710e23f746aa560c8efb65",
+    "scripts/benchmark_node_ablation.py": "82bac0c9a90bb325af0def890496f5408f8d896bfdc7c0c79566911e53349d2f",
+    "tests/test_transfer_preparation.py": "3dbce7c8d831d5d137316bcd3e16710d8c4f69c5486bce2951b0fc917e447ac9"
+  },
+  "binary_sha256": {
+    "split_benchmark_ablation_all": "8f59ac0845eae9690ee67f2c99c2b8ccc917d69e4695648f6443d5ea85668b16",
+    "split_benchmark_transfer_pinned": "6c1816a36f3d1118985ef7c84cd0bf0d4bb39e4be9e5f1f75a9e8c3d8b8411d1",
+    "split_benchmark_transfer_gpu_validation": "e242b4ceda0e1a2ec3010ee6721701ffcc1e67d494e595978b5d3b9e0a87dcec",
+    "split_benchmark_transfer_plan_cache": "e0f681cd74dd4496b3591a6a46739008278f0859283730c08ba904ab4ab5717e",
+    "split_tests_transfer_pinned": "e57349d9d1bbc23b2e64f4a6b54ae98bddf26a99436520e5d3a16444a616b330",
+    "split_thread_tests_transfer_pinned": "a815e804ade473067a5bf2738b96368c28ef34f84885f83ee75d4b725317c127",
+    "transfer_edge_tests_pinned": "dafb101bf1e67d1c3585117a62115a4830f21f9d1ed716610ce126ed9232679c",
+    "split_tests_transfer_gpu_validation": "d770a60d9f8bee6c1176a24241a9f61e704a181637060e041ff23468093d4b3a",
+    "split_thread_tests_transfer_gpu_validation": "41ab43cadf33b4ed8f00785452e1af3ad3087348c51913554ff0eee6c5d652d9",
+    "transfer_edge_tests_gpu_validation": "01980941cec78b7dbf2aaad5f7a7a6a944e0e0ecf721ed9cdbce261799c27765",
+    "split_tests_transfer_plan_cache": "b8d0f5c442067a2c0906c42b66802182669316f5d3aeed7e5dc5ac6e5affc83e",
+    "split_thread_tests_transfer_plan_cache": "5b8ec59872c20c7f1aed5f9676d73b0984989d010230d84ecc758ad0ffdde2de",
+    "transfer_edge_tests_plan_cache": "15ca5ade25f02f6355eee69ba8511ae84a750c602638b9389227730e63eb8b5a"
+  },
+  "execution_orders": [
+    [
+      "all",
+      "all_pinned",
+      "all_gpu_validation",
+      "all_plan_cache"
+    ],
+    [
+      "all_pinned",
+      "all_gpu_validation",
+      "all_plan_cache",
+      "all"
+    ],
+    [
+      "all_gpu_validation",
+      "all_plan_cache",
+      "all",
+      "all_pinned"
+    ]
+  ],
+  "measured_variants": {
+    "all": null,
+    "all_pinned": [
+      1,
+      0,
+      0
+    ],
+    "all_gpu_validation": [
+      0,
+      1,
+      0
+    ],
+    "all_plan_cache": [
+      0,
+      0,
+      1
+    ]
+  },
+  "measured_observations": 288,
+  "verified_split_pairs": 1728,
+  "exhaustive_cases": 1302,
+  "threaded_split_count_pairs": 576,
+  "old_curves_unchanged": true,
+  "speedup_axes": {
+    "scale": "linear",
+    "detail_tick_step": 5,
+    "full_range_tick_step": 10
+  },
+  "compute_sanitizer_errors": 0,
+  "method_summary": [
+    {
+      "variant": "all_pinned",
+      "sizes": 24,
+      "faster_sizes": 11,
+      "median_speedup_vs_all_four": 0.9940553815990035,
+      "geometric_mean_speedup_vs_all_four": 0.9947375256141419
+    },
+    {
+      "variant": "all_gpu_validation",
+      "sizes": 24,
+      "faster_sizes": 13,
+      "median_speedup_vs_all_four": 1.00156004541823,
+      "geometric_mean_speedup_vs_all_four": 0.9922577171495027
+    },
+    {
+      "variant": "all_plan_cache",
+      "sizes": 24,
+      "faster_sizes": 19,
+      "median_speedup_vs_all_four": 1.021724505698197,
+      "geometric_mean_speedup_vs_all_four": 1.0270437205473744
+    }
+  ],
+  "interpretation": "Pinned H2D and GPU ID validation show no stable overall gain in these three rounds. Cached CUB queries give a small observed median improvement (~2.2%) across sizes; timing variability prevents a general speedup claim."
+}

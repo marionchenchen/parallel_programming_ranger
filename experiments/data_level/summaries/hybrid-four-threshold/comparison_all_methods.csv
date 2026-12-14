@@ -1,0 +1,48 @@
+method,threshold,seconds,timing_scope,cuda_split_calls,ranger_split_calls,gpu_trees,cpu_trees,total_seconds,source
+original_data_level,5000,286.979192201,Forest::grow (historical),22764,1243448,,,304.131319078,/home/willi/Codes/PP/PPlocal/reference/cudatree_implement/results/data_level_extra_200k_500k_worker1/ranger_comparison.csv
+original_data_level,10000,217.35012915299998,Forest::grow (historical),12345,1253867,,,233.776234325,/home/willi/Codes/PP/PPlocal/reference/cudatree_implement/results/data_level_extra_200k_500k_worker1/ranger_comparison.csv
+original_data_level,20000,185.750231066,Forest::grow (historical),6632,1259580,,,202.96454340399998,/home/willi/Codes/PP/PPlocal/reference/cudatree_implement/results/data_level_extra_200k_500k_worker1/ranger_comparison.csv
+original_data_level,30000,172.27833066899998,Forest::grow (historical),4632,1261580,,,189.202726036,/home/willi/Codes/PP/PPlocal/reference/cudatree_implement/results/data_level_extra_200k_500k_worker1/ranger_comparison.csv
+original_data_level,40000,169.230328065,Forest::grow (historical),3543,1262669,,,185.902937691,/home/willi/Codes/PP/PPlocal/reference/cudatree_implement/results/data_level_extra_200k_500k_worker1/ranger_comparison.csv
+original_data_level,50000,172.717711085,Forest::grow (historical),2943,1263269,,,189.513051198,/home/willi/Codes/PP/PPlocal/reference/cudatree_implement/results/data_level_extra_200k_500k_worker1/ranger_comparison.csv
+original_data_level,60000,168.995143647,Forest::grow (historical),2546,1263666,,,185.621137594,/home/willi/Codes/PP/PPlocal/reference/cudatree_implement/results/data_level_extra_200k_500k_worker1/ranger_comparison.csv
+original_data_level,70000,160.79891604000002,Forest::grow (historical),2257,1263955,,,177.54027392100002,/home/willi/Codes/PP/PPlocal/reference/cudatree_implement/results/data_level_extra_200k_500k_worker1/ranger_comparison.csv
+original_data_level,80000,151.87905203300002,Forest::grow (historical),2025,1264187,,,168.712004258,/home/willi/Codes/PP/PPlocal/reference/cudatree_implement/results/data_level_extra_200k_500k_worker1/ranger_comparison.csv
+original_data_level,90000,151.665927552,Forest::grow (historical),1851,1264361,,,167.818356273,/home/willi/Codes/PP/PPlocal/reference/cudatree_implement/results/data_level_extra_200k_500k_worker1/ranger_comparison.csv
+original_data_level,100000,155.811516081,Forest::grow (historical),1673,1264539,,,171.660166761,/home/willi/Codes/PP/PPlocal/reference/cudatree_implement/results/data_level_extra_200k_500k_worker1/ranger_comparison.csv
+original_data_level,200000,183.739478162,Forest::grow (historical),881,1265331,,,202.344729312,/home/willi/Codes/PP/PPlocal/reference/cudatree_implement/results/data_level_extra_200k_500k_worker1/ranger_comparison.csv
+original_data_level,300000,189.415771808,Forest::grow (historical),510,1265702,,,207.700230385,/home/willi/Codes/PP/PPlocal/reference/cudatree_implement/results/data_level_extra_200k_500k_worker1/ranger_comparison.csv
+original_data_level,400000,197.084189929,Forest::grow (historical),362,1265850,,,214.03609435,/home/willi/Codes/PP/PPlocal/reference/cudatree_implement/results/data_level_extra_200k_500k_worker1/ranger_comparison.csv
+original_data_level,500000,217.227699258,Forest::grow (historical),266,1265946,,,234.31548845100002,/home/willi/Codes/PP/PPlocal/reference/cudatree_implement/results/data_level_extra_200k_500k_worker1/ranger_comparison.csv
+four,5000,134.52236172099998,Forest::grow,22764,1243448,,,152.391696826,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/four_005000/four.json
+hybrid,5000,55.4585631989994,hybrid.fit,,,71,29,55.4585631989994,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/hybrid_005000/hybrid.json
+four,10000,142.94704673599998,Forest::grow,12345,1253867,,,162.46609753,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/four_010000/four.json
+hybrid,10000,57.49103649300014,hybrid.fit,,,71,29,57.49103649300014,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/hybrid_010000/hybrid.json
+four,20000,145.90787706,Forest::grow,6632,1259580,,,163.468098656,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/four_020000/four.json
+hybrid,20000,57.27908773699892,hybrid.fit,,,71,29,57.27908773699892,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/hybrid_020000/hybrid.json
+four,30000,215.66015178799998,Forest::grow,4632,1261580,,,236.10184502,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/four_030000/four.json
+hybrid,30000,56.99650267099969,hybrid.fit,,,71,29,56.99650267099969,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/hybrid_030000/hybrid.json
+four,40000,212.06105151600002,Forest::grow,3543,1262669,,,234.78227225499998,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/four_040000/four.json
+hybrid,40000,74.64574078999976,hybrid.fit,,,71,29,74.64574078999976,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/hybrid_040000/hybrid.json
+four,50000,221.92926200099998,Forest::grow,2943,1263269,,,244.309665195,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/four_050000/four.json
+hybrid,50000,75.86703092100106,hybrid.fit,,,71,29,75.86703092100106,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/hybrid_050000/hybrid.json
+four,60000,177.984658853,Forest::grow,2546,1263666,,,198.352528976,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/four_060000/four.json
+hybrid,60000,65.96282309999879,hybrid.fit,,,71,29,65.96282309999879,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/hybrid_060000/hybrid.json
+four,70000,184.648787051,Forest::grow,2257,1263955,,,203.97146434,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/four_070000/four.json
+hybrid,70000,61.91879602199879,hybrid.fit,,,70,30,61.91879602199879,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/hybrid_070000/hybrid.json
+four,80000,175.83438414,Forest::grow,2025,1264187,,,195.188728571,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/four_080000/four.json
+hybrid,80000,61.002037958000074,hybrid.fit,,,71,29,61.002037958000074,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/hybrid_080000/hybrid.json
+four,90000,203.09188433999998,Forest::grow,1851,1264361,,,223.334165707,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/four_090000/four.json
+hybrid,90000,61.97301011699892,hybrid.fit,,,70,30,61.97301011699892,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/hybrid_090000/hybrid.json
+four,100000,267.927318873,Forest::grow,1673,1264539,,,288.909299399,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/four_100000/four.json
+hybrid,100000,72.85070939400066,hybrid.fit,,,71,29,72.85070939400066,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/hybrid_100000/hybrid.json
+four,200000,261.958235526,Forest::grow,881,1265331,,,285.96490333599996,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/four_200000/four.json
+hybrid,200000,78.68849172900082,hybrid.fit,,,70,30,78.68849172900082,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/hybrid_200000/hybrid.json
+four,300000,302.614890576,Forest::grow,510,1265702,,,324.63248638,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/four_300000/four.json
+hybrid,300000,65.40775468500215,hybrid.fit,,,69,31,65.40775468500215,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/hybrid_300000/hybrid.json
+four,400000,266.997426524,Forest::grow,362,1265850,,,286.415689837,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/four_400000/four.json
+hybrid,400000,72.00483451699984,hybrid.fit,,,65,35,72.00483451699984,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/hybrid_400000/hybrid.json
+four,500000,241.550465643,Forest::grow,266,1265946,,,262.077123913,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/four_500000/four.json
+hybrid,500000,73.22841155399874,hybrid.fit,,,66,34,73.22841155399874,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/hybrid_500000/hybrid.json
+ranger_historical,,259.822589084,Forest::grow (historical),0,1266212,,,274.95295396100005,/home/willi/Codes/PP/PPlocal/reference/cudatree_implement/results/data_level_extra_200k_500k_worker1/ranger_comparison.csv
+ranger_fresh,,288.311561223,Forest::grow,0,1266212,,,306.841270624,/home/willi/Codes/PP/parallel_programming_ranger/results/data_level/hybrid_four_threshold_20261211/ranger_reference/ranger.json

@@ -1,0 +1,7 @@
+{
+  "status": "passed",
+  "completed_formal_fits": 15,
+  "rounds": 3,
+  "cpu_workers": 1,
+  "excluded_incomplete_formal_attempts": 2
+}

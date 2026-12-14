@@ -1,0 +1,201 @@
+{
+  "status": "passed",
+  "base": "/home/willi/Codes/PP/results/node_ablation_20261211_feature_parallel_with_cudatree",
+  "data_sha256": "7c43e1e28d55bcd9d1db90c5e1a11b5e0a6c5b1340b376ff75395257f096baf5",
+  "dataset": "/home/willi/Codes/PP/data/table1/covertype/rows_581012.csv",
+  "sizes": [
+    5000,
+    10000,
+    15000,
+    20000,
+    25000,
+    30000,
+    35000,
+    40000,
+    45000,
+    50000,
+    55000,
+    60000,
+    65000,
+    70000,
+    75000,
+    80000,
+    85000,
+    90000,
+    95000,
+    100000,
+    200000,
+    300000,
+    400000,
+    500000
+  ],
+  "rounds": 3,
+  "repeats": 1,
+  "warmup": 5,
+  "mtry": 7,
+  "seed": 42,
+  "modes": [
+    "all",
+    "gpu_prepare_host",
+    "gpu_prepare_resident",
+    "all_lifecycle",
+    "gpu_prepare_lifecycle"
+  ],
+  "feature_parallel": false,
+  "baseline": "original serial all-four backend, freshly measured alongside GPU preparation",
+  "main_plot": "new host-ID GPU preparation mean added to existing ranger reference; every old curve retained",
+  "resident_scope": "resident single split excludes upload/validation; upload setup saved separately and included in lifecycle",
+  "lifecycle_scope": "parent IDs start on CPU; includes parent preparation/upload, root split, stable partition, left and right child splits, allocation and release; no simultaneous nodes",
+  "integration": "Opt-in ranger mode PP_RF_BACKEND=cuda PP_RF_GPU_PREPARE=1; cached GPU child IDs avoid repeated CPU ID copies/H2D; ranger retains its CPU sample partition for control/OOB.",
+  "initialization": "full-dataset constructor wall time recorded separately; not included in node split curves",
+  "base_summary_sha256": "dab7910d0fca3114e2b78d63f7a2703717113478fc3decdf2716000adfde11db",
+  "source_sha256": {
+    "CMakeLists.txt": "39fb7b36fe7759437d3c49ab25a69ef7085f0c846e91188600d628927e53443e",
+    "experiments/ranger_node.cpp": "efc6952c8c7553458c3ef1f89f3a72db992156637898fbd57d7e1c6b794911dc",
+    "include/pp/ranger_node.hpp": "5c048868bc5b4503352cb4961e9bf28f541eadc2e408fbf8ad60335a27973f9d",
+    "tests/test_gpu_preparation.py": "0a9856685ac89393454370bbef8c6440b221283011ea411a3415761e7a76b81e",
+    "include/pp/gpu_prepared_split.hpp": "077ef5d7c5d36520cff5398ec1388758add7902636e0fbee331397acbb419489",
+    "src/split_cuda_gpu_prepare.cu": "37f356b9bc6ed899f189ad25e8222efa795a51953969e6b98c04ac7c4c8de7d4",
+    "experiments/gpu_prepare_benchmark.cpp": "cc74dae4ac2ed3903d9d99cffd842719d164d0613b771bf540d1e99c203ba8bb",
+    "experiments/split_cuda_ablation.cu": "a043f421faf9c5adfda046b7d3282600ada524c2e1ccbc0eec89e5bfbeaf0bf7",
+    "experiments/ablation.cmake": "2aa223190119c4392f4ae7e4a9b245c8acf3aadcc8858db9ee01d808ae0a3b02",
+    "src/split_cpu.cpp": "18b4c528a2785728f44e563e693f22f954964c91cb9f2582a69270dbd964e210",
+    "include/pp/split.hpp": "cdfa56ffc9e26c26e4f78c5638511a7336d8111de8949a734397c3d338857d3b",
+    "tests/split_tests.cpp": "4705647289e897f6042d4710164b3ac7d28a6c892a6434078af8dd9eb8c62f74",
+    "tests/gpu_prepared_node_tests.cpp": "993694149fba662065c24936c157a4246e0464fd771caf4114ef76bb029fd99d",
+    "scripts/benchmark_gpu_preparation.py": "7609b783455aaf2c29685921d4d78abd2c75d1ff6689bb3e28a084fe6d20d20e",
+    "scripts/benchmark_node_ablation.py": "8cab97e2bbff5839b9dcbc4b575ddf48c5fc49e030fde868aec7e0596b378a99"
+  },
+  "binary_sha256": {
+    "split_tests_gpu_prepare": "2fab60a1afa458be03f1e5ff30a3c378f0e6e930d8db93dac75d1461920bd818",
+    "gpu_prepared_node_tests": "2e334a83739f8e06ecb3d0d74c80c6d2ca3478dc18a751558e9fdbb483c768dc",
+    "gpu_prepare_benchmark": "dbff57d921a6ef7f04d187502928709f7b8d32b318ec8441d1eb8b687e42245d"
+  },
+  "variants": {
+    "original": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "workspace": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "blockscan": [
+      0,
+      1,
+      0,
+      0
+    ],
+    "rank": [
+      0,
+      0,
+      1,
+      0
+    ],
+    "histogram": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "workspace_blockscan": [
+      1,
+      1,
+      0,
+      0
+    ],
+    "workspace_blockscan_rank": [
+      1,
+      1,
+      1,
+      0
+    ],
+    "workspace_blockscan_histogram": [
+      1,
+      1,
+      0,
+      1
+    ],
+    "workspace_rank_histogram": [
+      1,
+      0,
+      1,
+      1
+    ],
+    "workspace_rank": [
+      1,
+      0,
+      1,
+      0
+    ],
+    "workspace_histogram": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "all_feature_parallel": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "all": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "cudatree": null,
+    "gpu_prepare_host": [
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "candidate_features": "23 22 39 47 1 2 45",
+  "measured_observations": 360,
+  "verified_split_pairs": 2592,
+  "old_curves_unchanged": true,
+  "speedup_axes": {
+    "scale": "linear",
+    "detail_tick_step": 5,
+    "full_range_tick_step": 10
+  },
+  "integration_source_sha256": {
+    "CMakeLists.txt": "553ad7358b478618a3d0d73298c0ec45fbbca0df56f806c43f6e2b18002c4ad7",
+    "src/ranger_adapter.cpp": "b4cf2aad5f093adfc9663a44f0c01fd29479bfb459a6a32658ba2b20d8b2f870",
+    "include/pp/ranger_adapter.hpp": "dc07c7b43183084c84f7b5f83d2e6164f2a1eaddfcc61e5804fd45a94cf1ffe6",
+    "include/pp/gpu_prepared_split.hpp": "077ef5d7c5d36520cff5398ec1388758add7902636e0fbee331397acbb419489",
+    "src/split_cuda_gpu_prepare.cu": "37f356b9bc6ed899f189ad25e8222efa795a51953969e6b98c04ac7c4c8de7d4",
+    "tests/test_gpu_prepared_forest.py": "11ec08cd7d0a42d3878a26e48a77178dbfa86e155c7b4c0f3063c6148d3fe694",
+    "README.md": "0a4be7f0d47c4e13a5d69e61c6921717cdf36b5114c87bf082db22eaf9bb6d5d",
+    "scripts/benchmark_gpu_preparation.py": "7856b3aa1b7e9b11e9c76e562ab2034522b6d624e0d12594c1a0e831cff75e35"
+  },
+  "forest_integration_validation": {
+    "status": "passed",
+    "exact_model_oob_cases": 8,
+    "default_cuda_regression_cases": 1,
+    "dfs": true,
+    "bfs": true,
+    "multi_workers": true,
+    "hybrid_routing": true
+  },
+  "cuda_validation": {
+    "exhaustive_oracle_cases": 434,
+    "resident_node_cases": 150,
+    "compute_sanitizer_errors": 0
+  },
+  "caveats": [
+    "Lifecycle benchmark is a parent/children API workflow, not full-forest training speedup.",
+    "Resident single-split timings exclude the saved one-time ID upload/validation; lifecycle includes this cost.",
+    "CPU lifecycle timings show substantial three-round variation; all observations retained and sample SD plotted.",
+    "GPU dictionaries reserve rows doubles per feature and use more VRAM than the compact original dictionary."
+  ],
+  "integration_binary_sha256": "44928cb801afa7d1622f14f11ceed2cba3570690ca533ee60040990db1cd9146"
+}

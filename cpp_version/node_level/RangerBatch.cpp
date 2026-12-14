@@ -19,7 +19,6 @@ void TreeClassification::growBatchedNodes(node_level::Run& run) {
     Level profile{run.tree, depth, end - first};
     profile.preparation.profile_cardinality = run.profile_cardinality;
     Batch batch;
-    batch.chunked = run.optimization == PrepOptimization::chunked;
     batch.classes = class_values->size();
     std::vector<std::size_t> candidates;
     std::vector<double> fallback_predictions;
@@ -38,6 +37,7 @@ void TreeClassification::growBatchedNodes(node_level::Run& run) {
         appendNode(batch, node, *data, *response_classIDs, sampleIDs,
             start_pos[node], end_pos[node], candidates, (*min_bucket)[0], run.indexed,
             run.profile.empty() ? nullptr : &profile.preparation, run.compressed, run.optimization, &run.cache);
+        batch.nodes.back().chunked = run.dataLevel(samples);  //hybrid function
         // A no-split leaf can tie on class counts. Estimate at the original
         // RNG position, immediately after this node draws its candidates.
         auto counts = batch.class_counts.begin() + batch.nodes.back().class_offset;
@@ -108,7 +108,8 @@ void TreeClassification::growBatchedNodes(node_level::Run& run) {
       if (!batch.nodes.empty()) {
         profile.min_samples = batch.nodes.front().samples;
         for (const auto& node : batch.nodes) {
-          run.nodes.push_back({run.tree, depth, node.id, node.samples, batch.nodes.size()});
+          run.nodes.push_back({run.tree, depth, node.id, node.samples, batch.nodes.size(), node.chunked});
+          profile.data_level_nodes += node.chunked;
           profile.min_samples = std::min(profile.min_samples, node.samples);
           profile.max_samples = std::max(profile.max_samples, node.samples);
         }
@@ -147,7 +148,6 @@ void TreeClassification::growDeviceNodes(node_level::Run& run) {
     Level profile{run.tree, depth, end - first};
     Batch batch;
     batch.classes = classes;
-    batch.chunked = run.optimization == PrepOptimization::chunked;
     batch.device_samples = true;
     std::vector<std::size_t> candidates;
     std::vector<double> fallback_predictions;
@@ -165,6 +165,7 @@ void TreeClassification::growDeviceNodes(node_level::Run& run) {
         split_values[node] = estimateCounts(counts);
       } else {
         appendNodeDevice(batch, node, *data, counts, start_pos[node], samples, candidates, (*min_bucket)[0], run.cache);
+        batch.nodes.back().chunked = run.dataLevel(samples);  //hybrid function
         // A no-split leaf can tie on class counts. Estimate at the original RNG position.
         const auto majority = std::max_element(counts, counts + classes);
         fallback_predictions.push_back(std::count(counts, counts + classes, *majority) > 1
@@ -224,7 +225,8 @@ void TreeClassification::growDeviceNodes(node_level::Run& run) {
       if (!batch.nodes.empty()) {
         profile.min_samples = batch.nodes.front().samples;
         for (const auto& node : batch.nodes) {
-          run.nodes.push_back({run.tree, depth, node.id, node.samples, batch.nodes.size()});
+          run.nodes.push_back({run.tree, depth, node.id, node.samples, batch.nodes.size(), node.chunked});
+          profile.data_level_nodes += node.chunked;
           profile.min_samples = std::min(profile.min_samples, node.samples);
           profile.max_samples = std::max(profile.max_samples, node.samples);
         }

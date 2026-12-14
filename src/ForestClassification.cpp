@@ -121,7 +121,13 @@ void ForestClassification::initInternal() {
 
   // Sort data if memory saving mode
   if (!memory_saving_splitting) {
+#ifdef RANGER_NODE_LEVEL
+    const auto start = node_level::Clock::now();
     data->sort();
+    if (split_run) split_run->index_build = node_level::elapsed(start);
+#else
+    data->sort();
+#endif
   }
 }
 

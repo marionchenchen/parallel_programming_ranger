@@ -1,0 +1,10 @@
+name: PP-wiserf
+channels:
+  - https://repo.anaconda.com/pkgs/free
+  - https://repo.anaconda.com/pkgs/pro
+  - nodefaults
+dependencies:
+  - python=2.7
+  - numpy=1.7
+  - scipy
+  - wiserf=1.1

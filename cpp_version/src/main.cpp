@@ -91,6 +91,30 @@ void run_ranger(const ArgumentHandler& arg_handler, std::ostream& verbose_out) {
       (run.optimization != PrepOptimization::gpusort && run.optimization != PrepOptimization::chunked))) {
     throw std::invalid_argument("Device partition requires --split-backend node-v2 with gpusort or gpusort-chunked");
   }
+  //hybrid function
+  if (arg_handler.split_hybrid_threshold >= 0) {
+    if ((run.mode != Mode::cuda && run.mode != Mode::verify) || run.optimization != PrepOptimization::gpusort) {
+      throw std::invalid_argument("--split-hybrid-threshold requires --split-backend node-v2 or verify with --split-prepare gpusort");
+    }
+    run.hybrid = true;
+    run.hybrid_threshold = static_cast<std::size_t>(arg_handler.split_hybrid_threshold);
+    run.hybrid_api = arg_handler.split_hybrid_engine == "api";
+  }
+  if (arg_handler.split_hybrid_engine != "api" && arg_handler.split_hybrid_engine != "chunked") {
+    throw std::invalid_argument("Unknown hybrid engine: " + arg_handler.split_hybrid_engine);
+  }
+#ifndef RANGER_HYBRID_API
+  if (run.hybrid_api) {
+    throw std::invalid_argument("The data-level API is not in this build. Use --split-hybrid-engine chunked.");
+  }
+#endif
+  if (arg_handler.split_partition_threshold >= 0) {
+    if (!run.device_partition) {
+      throw std::invalid_argument("--split-partition-threshold requires --split-partition device");
+    }
+    run.hybrid_partition = true;
+    run.partition_threshold = static_cast<std::size_t>(arg_handler.split_partition_threshold);
+  }
   run.profile_cardinality = arg_handler.split_profile_cardinality;
   if (run.profile_cardinality && (!run.indexed || run.profile.empty())) {
     throw std::invalid_argument("Cardinality profiling requires indexed preparation and --split-profile");

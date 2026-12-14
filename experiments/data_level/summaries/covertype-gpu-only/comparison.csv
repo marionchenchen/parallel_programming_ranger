@@ -1,0 +1,31 @@
+method,threshold,seconds,timing_scope,cuda_split_calls,ranger_split_calls,gpu_trees,cpu_trees,total_seconds,source
+four,5000,68.34690740399999,Forest::grow,22764,1243448,,,93.507509618,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/four_005000/four.json
+gpu,5000,47.93254339694977,CudaTree GPU-only fit,,,100,0,47.93254339694977,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/gpu_005000/gpu.json
+four,10000,68.519974942,Forest::grow,12345,1253867,,,93.556566631,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/four_010000/four.json
+gpu,10000,51.283089527860284,CudaTree GPU-only fit,,,100,0,51.283089527860284,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/gpu_010000/gpu.json
+four,20000,73.481394577,Forest::grow,6632,1259580,,,98.340059638,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/four_020000/four.json
+gpu,20000,54.12654568068683,CudaTree GPU-only fit,,,100,0,54.12654568068683,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/gpu_020000/gpu.json
+four,30000,75.77252644299999,Forest::grow,4632,1261580,,,100.635386476,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/four_030000/four.json
+gpu,30000,53.27588713541627,CudaTree GPU-only fit,,,100,0,53.27588713541627,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/gpu_030000/gpu.json
+four,40000,77.81942546,Forest::grow,3543,1262669,,,102.782219138,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/four_040000/four.json
+gpu,40000,53.33660856820643,CudaTree GPU-only fit,,,100,0,53.33660856820643,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/gpu_040000/gpu.json
+four,50000,79.890464448,Forest::grow,2943,1263269,,,104.95508121600001,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/four_050000/four.json
+gpu,50000,53.70723698660731,CudaTree GPU-only fit,,,100,0,53.70723698660731,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/gpu_050000/gpu.json
+four,60000,81.10470451100001,Forest::grow,2546,1263666,,,106.279178327,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/four_060000/four.json
+gpu,60000,54.464098462834954,CudaTree GPU-only fit,,,100,0,54.464098462834954,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/gpu_060000/gpu.json
+four,70000,82.62295393400001,Forest::grow,2257,1263955,,,107.654757667,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/four_070000/four.json
+gpu,70000,54.41699089668691,CudaTree GPU-only fit,,,100,0,54.41699089668691,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/gpu_070000/gpu.json
+four,80000,83.478954044,Forest::grow,2025,1264187,,,108.548953725,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/four_080000/four.json
+gpu,80000,57.11355864815414,CudaTree GPU-only fit,,,100,0,57.11355864815414,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/gpu_080000/gpu.json
+four,90000,83.677774965,Forest::grow,1851,1264361,,,108.897513553,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/four_090000/four.json
+gpu,90000,55.4965857937932,CudaTree GPU-only fit,,,100,0,55.4965857937932,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/gpu_090000/gpu.json
+four,100000,85.36589838100001,Forest::grow,1673,1264539,,,110.254780616,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/four_100000/four.json
+gpu,100000,55.92202209867537,CudaTree GPU-only fit,,,100,0,55.92202209867537,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/gpu_100000/gpu.json
+four,200000,91.86756270900001,Forest::grow,881,1265331,,,116.805909109,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/four_200000/four.json
+gpu,200000,60.83130596391857,CudaTree GPU-only fit,,,100,0,60.83130596391857,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/gpu_200000/gpu.json
+four,300000,98.57589793700001,Forest::grow,510,1265702,,,123.525257111,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/four_300000/four.json
+gpu,300000,66.05658605322242,CudaTree GPU-only fit,,,100,0,66.05658605322242,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/gpu_300000/gpu.json
+four,400000,102.33059537599999,Forest::grow,362,1265850,,,127.199709448,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/four_400000/four.json
+gpu,400000,77.85262410715222,CudaTree GPU-only fit,,,100,0,77.85262410715222,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/gpu_400000/gpu.json
+four,500000,106.485139106,Forest::grow,266,1265946,,,131.358819673,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/four_500000/four.json
+gpu,500000,78.50370752438903,CudaTree GPU-only fit,,,100,0,78.50370752438903,/media/amazon/F/willi/PP/parallel_programming_ranger/results/data_level/covertype-gpu-only/gpu_500000/gpu.json

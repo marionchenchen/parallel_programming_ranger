@@ -1,0 +1,147 @@
+{
+  "status": "passed",
+  "sizes": [
+    5000,
+    10000,
+    15000,
+    20000,
+    25000,
+    30000,
+    35000,
+    40000,
+    45000,
+    50000,
+    55000,
+    60000,
+    65000,
+    70000,
+    75000,
+    80000,
+    85000,
+    90000,
+    95000,
+    100000,
+    200000,
+    300000,
+    400000,
+    500000
+  ],
+  "variants": {
+    "original": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "workspace": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "blockscan": [
+      0,
+      1,
+      0,
+      0
+    ],
+    "rank": [
+      0,
+      0,
+      1,
+      0
+    ],
+    "histogram": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "all": [
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "rounds": 3,
+  "repeats": 1,
+  "warmup": 5,
+  "mtry": 7,
+  "seed": 42,
+  "dataset": "/home/willi/Codes/PP/data/table1/covertype/rows_581012.csv",
+  "data_sha256": "7c43e1e28d55bcd9d1db90c5e1a11b5e0a6c5b1340b376ff75395257f096baf5",
+  "statistics": "pooled arithmetic mean of ranger observations / per-variant arithmetic mean CUDA latency; never mean of speedups",
+  "dispersion": "CSV reports sample standard deviation of per-round latencies (ddof=1)",
+  "timing": "host wall time; warm resident data; initialization/upload/rank construction excluded",
+  "sampling": "same seeded nested samples without replacement and candidate features for all variants",
+  "rank_isolation": "rank-only uses 32-bit Thrust sort; reduced radix bit ranges require workspace+rank",
+  "binary_metadata": {
+    "split_benchmark_ablation_original": {
+      "sha256": "bcffe1c0c312daebfa40e308e48c4c0bd6a25565ff1063748292b9a01df4dad1"
+    },
+    "split_tests_ablation_original": {
+      "sha256": "5ed55ae1497df130044d34175af9b2bc4147df5cc90b938d792fc848ad0c4fa3"
+    },
+    "split_benchmark_ablation_workspace": {
+      "sha256": "f2b60e0fa8f7dbe8a5754850337104eddbd083ac687041e9887e0670961131fe"
+    },
+    "split_tests_ablation_workspace": {
+      "sha256": "4ffdfbd57f0d93a5dc39bcb1adcc285793fda5b908b3e336331b78a412e8c7fd"
+    },
+    "split_benchmark_ablation_blockscan": {
+      "sha256": "d127c6b0ef43cdf137f680c8d6146adebcca050384fa9d003237e6a42e7444ca"
+    },
+    "split_tests_ablation_blockscan": {
+      "sha256": "2e4c273e0703da19d5b02b7af7ab60b8a18996aab0d689c02d65ec9d5df121e4"
+    },
+    "split_benchmark_ablation_rank": {
+      "sha256": "e376c302e24341efb486d90586b0affe7d934611fa224d682b666c063738f6b1"
+    },
+    "split_tests_ablation_rank": {
+      "sha256": "3411fd7be87e55aceae028fa5ff8db5d7cbe0cdd81616618d62a3f3839aeaf2d"
+    },
+    "split_benchmark_ablation_histogram": {
+      "sha256": "9f84cfe3a149f92c82a8408d978aa8f722a2efa707ee4298a15dae135491dfd3"
+    },
+    "split_tests_ablation_histogram": {
+      "sha256": "542246ec7172b9a6020e08bc3e6052ca5a603b53430f6105ed6df1310a852dab"
+    },
+    "split_benchmark_ablation_all": {
+      "sha256": "8f59ac0845eae9690ee67f2c99c2b8ccc917d69e4695648f6443d5ea85668b16"
+    },
+    "split_tests_ablation_all": {
+      "sha256": "9dea6932cb08f232dfa5fcce76b5b2580d0349a30bea7a606f8fda04e4ec848f"
+    }
+  },
+  "execution_orders": [
+    [
+      "rank",
+      "workspace",
+      "blockscan",
+      "histogram",
+      "original",
+      "all"
+    ],
+    [
+      "rank",
+      "original",
+      "blockscan",
+      "histogram",
+      "all",
+      "workspace"
+    ],
+    [
+      "rank",
+      "workspace",
+      "blockscan",
+      "original",
+      "histogram",
+      "all"
+    ]
+  ],
+  "measured_pairs": 432,
+  "verified_pairs": 2592,
+  "candidate_features": "CPU baseline: ranger native findBestSplit (1 thread, normal SmallQ/LargeQ); dataset rows=581012, features=54, classes=7, candidate feature IDs=23 22 39 47 1 2 45 ",
+  "correctness": "all six oracle suites and every ranger split comparison passed"
+}

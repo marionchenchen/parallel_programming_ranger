@@ -83,6 +83,10 @@ int ArgumentHandler::processArguments() {
       { "split-prepare", required_argument, 0, 1002 },
       { "split-profile-cardinality", no_argument, 0, 1003 },
       { "split-partition", required_argument, 0, 1004 },
+      //hybrid function
+      { "split-hybrid-threshold", required_argument, 0, 1005 },
+      { "split-partition-threshold", required_argument, 0, 1006 },
+      { "split-hybrid-engine", required_argument, 0, 1007 },
       { 0, 0, 0, 0}
     };
 
@@ -112,6 +116,32 @@ int ArgumentHandler::processArguments() {
       break;
     case 1004:
       split_partition = optarg;
+      break;
+    //hybrid function
+    case 1005:
+      try {
+        std::size_t used = 0;
+        split_hybrid_threshold = std::stoll(optarg, &used);
+        if (used != std::string(optarg).size() || split_hybrid_threshold < 0) {
+          throw std::invalid_argument("");
+        }
+      } catch (...) {
+        throw std::runtime_error("Illegal argument for option 'split-hybrid-threshold'. Please give a nonnegative integer.");
+      }
+      break;
+    case 1006:
+      try {
+        std::size_t used = 0;
+        split_partition_threshold = std::stoll(optarg, &used);
+        if (used != std::string(optarg).size() || split_partition_threshold < 0) {
+          throw std::invalid_argument("");
+        }
+      } catch (...) {
+        throw std::runtime_error("Illegal argument for option 'split-partition-threshold'. Please give a nonnegative integer.");
+      }
+      break;
+    case 1007:
+      split_hybrid_engine = optarg;
       break;
 
     // upper case options
@@ -735,6 +765,12 @@ void ArgumentHandler::displayHelp() {
   std::cout << "    --split-prepare MODE          sort, indexed, compressed, fused, ranked, resident, gpusort, or gpusort-chunked." << std::endl;
   std::cout << "    --split-profile-cardinality    Group fallback sort time by node size and feature cardinality." << std::endl;
   std::cout << "    --split-profile PREFIX        Write timing CSVs (requires --nthreads 1)." << std::endl;
+  std::cout << "    --split-hybrid-threshold T    Hybrid (node-v2/verify with gpusort): nodes with more than T samples use data-level" << std::endl;
+  std::cout << "                                  (multi-block) search, the others node-level (one block per node)." << std::endl;
+  std::cout << "    --split-hybrid-engine ENGINE  Data-level search of the hybrid: api (default, calls pp::CudaSplitter per node) or" << std::endl;
+  std::cout << "                                  chunked (built-in multi-block scan batched over the level)." << std::endl;
+  std::cout << "    --split-partition-threshold P With --split-partition device: nodes with more than P samples are partitioned" << std::endl;
+  std::cout << "                                  by many blocks (data-level), the others by one block each." << std::endl;
   std::cout << "    " << "--skipoob                     Skip computation of OOB error." << std::endl;
   std::cout << "    " << "--nthreads N                  Set number of parallel threads to N." << std::endl;
   std::cout << "    " << "                              (Default: Number of CPUs available)" << std::endl;

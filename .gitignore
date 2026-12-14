@@ -13,3 +13,12 @@ revdep/*
 # Covertype raw/prepared data (regenerate with data_prepare/prepare.py)
 data_prepare/data/
 build*/
+# Experiment inputs, outputs and generated files
+/data/
+/data_prepare/data
+/results/
+/logs/
+/experiments/data_level/cudatree/compat/
+/experiments/data_level/cudatree/pycuda-cache/
+__pycache__/
+ranger_out.log

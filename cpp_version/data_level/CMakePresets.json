@@ -1,0 +1,55 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "pp",
+      "displayName": "Conda CUDA Release",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/../../build/data-level",
+      "environment": {
+        "PATH": "$env{CONDA_PREFIX}/bin:/usr/bin:/bin"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "PP_ENABLE_CUDA": "ON",
+        "CMAKE_CXX_COMPILER": "$env{CONDA_PREFIX}/bin/x86_64-conda-linux-gnu-g++",
+        "CMAKE_CUDA_COMPILER": "$env{CONDA_PREFIX}/bin/nvcc",
+        "CMAKE_CUDA_HOST_COMPILER": "$env{CONDA_PREFIX}/bin/x86_64-conda-linux-gnu-g++",
+        "CUDAToolkit_ROOT": "$env{CONDA_PREFIX}",
+        "Python3_EXECUTABLE": "$env{CONDA_PREFIX}/bin/python3",
+        "CMAKE_CUDA_ARCHITECTURES": "86"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "pp",
+      "configurePreset": "pp",
+      "targets": [
+        "pp_ranger_cli",
+        "split_benchmark"
+      ],
+      "jobs": 4
+    }
+  ],
+  "workflowPresets": [
+    {
+      "name": "pp",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "pp"
+        },
+        {
+          "type": "build",
+          "name": "pp"
+        }
+      ]
+    }
+  ]
+}
