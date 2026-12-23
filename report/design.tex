@@ -1,0 +1,47 @@
+% Figure 1: how the hybrid searches one tree level.
+\begin{tikzpicture}[x=1cm, y=1cm, font=\footnotesize\sffamily, >={Stealth[length=1.6mm]},
+  big/.style={circle, fill=dataC, text=white, inner sep=0pt, font=\footnotesize\sffamily\bfseries},
+  small/.style={circle, fill=nodeC, text=white, inner sep=0pt, font=\footnotesize\sffamily\bfseries},
+  gone/.style={circle, fill=black!12, inner sep=0pt},
+  block/.style={draw=#1, fill=#1!10, rounded corners=1pt, minimum width=1.32cm, minimum height=5.4mm, inner sep=1pt, align=center, font=\scriptsize\sffamily},
+  stage/.style={draw=black!35, fill=white, rounded corners=1pt, minimum height=5.4mm, inner sep=2.5pt, align=center, font=\scriptsize\sffamily},
+  flow/.style={->, black!60, line width=0.5pt}]
+  % CPU side
+  \node[anchor=west, font=\footnotesize\sffamily\bfseries] at (-0.2, 3.35) {CPU: one thread manages the tree};
+  \node[gone, minimum size=8.5mm] (r) at (2.0, 2.75) {};
+  \node[gone, minimum size=7.4mm] (l1) at (1.05, 1.85) {};
+  \node[gone, minimum size=5.6mm] (l2) at (3.0, 1.85) {};
+  \node[big, minimum size=6.6mm] (A) at (0.35, 0.85) {A};
+  \node[big, minimum size=5.4mm] (B) at (1.6, 0.85) {B};
+  \node[small, minimum size=4.2mm] (C) at (2.6, 0.85) {C};
+  \node[small, minimum size=3.6mm] (D) at (3.45, 0.85) {D};
+  \draw[black!35] (r)--(l1) (r)--(l2) (l1)--(A) (l1)--(B) (l2)--(C) (l2)--(D);
+  \draw[black!45, dashed, rounded corners=2pt] (-0.15, 0.38) rectangle (3.85, 1.33);
+  \node[font=\scriptsize\sffamily, text=black!70] at (1.85, 0.12) {current level: all nodes that still need a split};
+  % GPU frame
+  \draw[black!30, rounded corners=3pt] (5.75, -0.15) rectangle (17.55, 3.15);
+  \node[anchor=west, font=\footnotesize\sffamily\bfseries] at (5.7, 3.35) {GPU: features, labels and sample lists stay here};
+  % data-level lane
+  \node[anchor=west, text=dataC!85!black, font=\scriptsize\sffamily\bfseries] at (5.95, 2.88) {Data-level: one call per node, many blocks per node};
+  \node[stage] (sort) at (6.75, 2.3) {sort node A};
+  \node[block=dataC] (a0) at (8.75, 2.3) {block 0\\[-2pt]256 samples};
+  \node[block=dataC] (a1) at (10.2, 2.3) {block 1\\[-2pt]256 samples};
+  \node[font=\footnotesize\sffamily] (dots) at (11.2, 2.3) {$\cdots$};
+  \node[block=dataC] (ak) at (12.2, 2.3) {block $k$\\[-2pt]256 samples};
+  \node[stage] (red) at (14.1, 2.3) {reduce};
+  % node-level lane
+  \node[anchor=west, text=nodeC!70!black, font=\scriptsize\sffamily\bfseries] at (5.95, 1.55) {Node-level: one call per level, one block per node};
+  \node[stage] (seg) at (6.95, 0.97) {segmented sort};
+  \node[block=nodeC] (c0) at (8.95, 0.97) {block 0\\[-2pt]node C};
+  \node[block=nodeC] (c1) at (10.4, 0.97) {block 1\\[-2pt]node D};
+  \node[font=\footnotesize\sffamily] (dots2) at (11.4, 0.97) {$\cdots$};
+  % partition
+  \node[stage, minimum height=17mm, text width=1.55cm] (part) at (16.45, 1.63) {partition the sample list, count left classes};
+  \draw[flow] (sort)--(a0); \draw[flow] (ak)--(red); \draw[flow] (seg)--(c0);
+  \draw[flow] (red.east) -- node[above, font=\scriptsize\sffamily, inner sep=1.5pt] {split} (red-|part.west);
+  \draw[flow] (dots2.east) -- node[above, pos=0.78, font=\scriptsize\sffamily, inner sep=1.5pt] {splits} (dots2-|part.west);
+  % routing
+  \draw[flow, dataC, line width=0.8pt] (3.85, 1.15) -- ++(0.35,0) |- node[pos=0.75, above, font=\scriptsize\sffamily, inner sep=1.5pt, text=black] {$n > T$} (sort.west);
+  \draw[flow, nodeC, line width=0.8pt] (3.85, 0.97) -- node[pos=0.63, below, font=\scriptsize\sffamily, inner sep=2pt, text=black] {$n \le T$} (seg.west);
+  \draw[flow] (part.south) |- node[pos=0.8, above, font=\scriptsize\sffamily, inner sep=1.5pt] {splits and class counts; the sample list is never copied back} (3.0,-0.62) -- (3.0, -0.08);
+\end{tikzpicture}

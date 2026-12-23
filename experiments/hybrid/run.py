@@ -70,17 +70,20 @@ class Runner:
         with self.csv_path(dataset).open() as f:
             return math.ceil(math.sqrt(len(f.readline().split(",")) - 1))
 
+    def options(self, method, threshold):
+        if method == "ranger":
+            return []
+        return ["--split-backend", "node-v2", "--split-prepare", "gpusort", "--split-partition", "device",
+                "--split-hybrid-engine", method.split("-")[1], "--split-hybrid-threshold", threshold,
+                "--split-partition-threshold", self.a.partition_threshold]
+
     def ranger(self, dataset, method, threshold):
         a = self.a
         prefix = self.work / f"{dataset}-{method}"
         cmd = [a.ranger, "--file", self.csv_path(dataset), "--depvarname", "label", "--ntree", a.trees,
                "--mtry", self.mtry(dataset), "--minbucket", 1, "--nthreads", 1, "--seed", 42, "--skipoob",
                "--write", "--split-profile", prefix, "--outprefix", prefix]
-        if method != "ranger":
-            cmd += ["--split-backend", "node-v2", "--split-prepare", "gpusort", "--split-partition", "device",
-                    "--split-hybrid-engine", method.split("-")[1], "--split-hybrid-threshold", threshold,
-                    "--split-partition-threshold", a.partition_threshold]
-        self.call(cmd, prefix)
+        self.call(cmd + self.options(method, threshold), prefix)
         with open(f"{prefix}.summary.csv") as f:
             s = next(csv.DictReader(f))
         grow = float(s["grow_ms"]) / 1000

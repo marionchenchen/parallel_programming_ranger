@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
 # Run the team's experiments one after the other, all from this folder, on one GPU.
-# Usage: ./run_all_exps.sh [all|node|data|hybrid|scaling] [smoke]
-#   all     hybrid, node-level, scaling, then data-level (default)
+# Usage: ./run_all_exps.sh [all|node|data|hybrid|scaling|mappings] [smoke]
+#   all     hybrid, node-level, scaling, data-level, then mappings (default)
 #   hybrid  threshold on Covertype; hybrid vs CudaTree on 4 datasets   -> results/hybrid/
 #   node    node-level experiments                                     -> results/node_level/
 #   scaling data size, parts of the hybrid, CPU threads, all methods on one file (needs hybrid first)
 #                                                                      -> results/hybrid/scaling/
 #   data    data-level experiments 1, 2 and 3                          -> results/data_level/
+#   mappings  data-level only vs node-level only vs hybrid on 4 datasets (needs hybrid first)
+#                                                                      -> results/hybrid/mappings/
 #   smoke   quick check with tiny settings; its numbers are not for the report
 # Environment: RANGER_GPU_INDEX (default 0), CONDA_ENV (default pp-all, see environment.yml)
 set -o pipefail
 what=${1:-all}
 size=${2:-full}
-[[ $what =~ ^(all|node|data|hybrid|scaling)$ && $size =~ ^(full|smoke)$ ]] || { sed -n '3,11p' "$0"; exit 2; }
+[[ $what =~ ^(all|node|data|hybrid|scaling|mappings)$ && $size =~ ^(full|smoke)$ ]] || { sed -n '3,13p' "$0"; exit 2; }
 root=$(cd "$(dirname "$0")" && pwd)
 cd "$root" || exit 1
 source ./exps_env.sh
@@ -53,6 +55,9 @@ fi
 if [[ $what == all || $what == data ]]; then
   if [[ $size == smoke ]]; then mode=smoke out=team-smoke; else mode=all out=team-covertype; fi
   run data-level bash experiments/data_level/run_team_experiments.sh "$mode" "$arch" "results/data_level/$out"
+fi
+if [[ $what == all || $what == mappings ]]; then
+  run mappings ./run_hybrid_mappings.sh "$size"
 fi
 
 echo; echo "===== summary (results are under $root/results)"

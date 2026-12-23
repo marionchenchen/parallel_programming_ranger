@@ -1,0 +1,6 @@
+variant,kernel,host_prep,gpu_sort,partition,apply,transfer,native,total
+native,0.0,0.0,0.0,0.0,0.0,0.0,115.89,115.8
+batch-cpu-fused,0.0,117.98,0.0,0.0,12.35,0.47,0.0,130.8
+node-v2-resident,17.59,70.11,0.0,0.0,13.28,2.1,0.0,103.0
+gpusort-host,10.13,7.45,1.4,0.0,12.11,1.16,0.0,32.2
+gpusort-device,10.6,0.47,1.86,2.33,0.23,0.7,0.0,16.2

@@ -19,7 +19,7 @@ conda env create -f environment.yml
 
 ./run_all_exps.sh all smoke      # 先用小設定確認每組實驗都能跑
 ./run_all_exps.sh all            # 正式實驗
-./run_all_exps.sh hybrid         # 只跑一組：hybrid、node、scaling 或 data
+./run_all_exps.sh hybrid         # 只跑一組：hybrid、node、scaling、data 或 mappings
 ```
 
 腳本會自動啟用 `pp-all` 環境、下載並準備資料、依 GPU 架構編譯，最後列出每組的 OK／FAILED。多張 GPU 時用 `RANGER_GPU_INDEX=N` 選卡，預設 0。量測時請保持 CPU 和 GPU 閒置。
@@ -28,6 +28,7 @@ conda env create -f environment.yml
 |---|---|---|
 | `hybrid` | Covertype 上掃描門檻 T；四個資料集上比較 ranger、CudaTree、hybrid | `results/hybrid/{smoke,full}/` |
 | `scaling` | 資料量、hybrid 各部分的貢獻、CPU 執行緒數，以及所有方法跑同一個檔案（需先跑 `hybrid`） | `results/hybrid/scaling/` |
+| `mappings` | 四個資料集上只用 data-level、只用 node-level 與 hybrid 的比較（需先跑 `hybrid`；只用 data-level 時很慢，全部約需數小時） | `results/hybrid/mappings/` |
 | `node` | 1k–500k 總時間、逐階段優化、節點大小 × 層寬、逐層分解 | `results/node_level/` |
 | `data` | 15 個門檻的森林訓練時間、門檻以上的 split 時間、四項優化的消融 | `results/data_level/{team-smoke,team-covertype}/` |
 
@@ -86,7 +87,7 @@ third_party/ranger/          未修改的 ranger 核心，data-level 的 hooks �
 third_party/CudaTree/        對照組 CudaTree 的原始碼
 third_party/cudatree_py3/    node-level 分支使用的 CudaTree Python 3 移植版
 docs/                        proposal、參考論文與筆記
-report/                      final report（LaTeX）
+report/                      期末報告（LaTeX）；`report/build.sh` 產生 main.pdf
 ```
 
 原版 ranger 的說明見 [README.ranger.md](README.ranger.md)。

@@ -1,0 +1,286 @@
+\documentclass[sigconf,nonacm]{acmart}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\definecolor{dataC}{HTML}{6A4CE2}
+\definecolor{nodeC}{HTML}{00A085}
+\newcommand{\XX}[1]{\textcolor{red}{[#1]}} % unfilled result
+\newcommand{\ranger}{\textsf{ranger}}
+\settopmatter{printfolios=true}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{9pt plus 2pt minus 2pt}
+
+\begin{document}
+
+\title{Accelerating Random Forest Training Through Parallel Computing}
+
+\author{Yi Chen}
+\affiliation{\institution{National Yang Ming Chiao Tung University}\city{Hsinchu}\country{Taiwan}}
+\author{Ye Chen}
+\affiliation{\institution{National Yang Ming Chiao Tung University}\city{Hsinchu}\country{Taiwan}}
+\author{Shao Wei Tseng}
+\affiliation{\institution{National Yang Ming Chiao Tung University}\city{Hsinchu}\country{Taiwan}}
+
+\begin{abstract}
+Training a Random Forest is slow because every tree node sorts its samples by many features. We move this work to a GPU inside the C++ library \ranger{} and compare two mappings. Data-level parallelism spreads one node over many CUDA blocks. Node-level parallelism searches a whole tree level with one block per node. A hybrid chooses by node size. For 100 trees on 500{,}000 Covertype rows, it needs 7.0\,s where single-threaded \ranger{} needs 117.4\,s ($16.8\times$), and it is 2.0--$2.9\times$ faster than CudaTree on four data sets. All our forests are byte-identical to \ranger{}'s.
+\end{abstract}
+
+\keywords{Random Forest, GPU, CUDA, data parallelism, node-level parallelism, hybrid scheduling}
+
+\maketitle
+
+\section{Introduction}
+
+A Random Forest~\cite{breiman2001} trains many decision trees on bootstrap samples and lets them vote. It needs little tuning and remains a strong choice for tabular data, where tree-based models still outperform deep networks on medium-sized problems~\cite{grinsztajn2022}. Training is the expensive part. Every tree is grown until its leaves are pure, and every node on the way sorts its samples by several candidate features to find the best split. One hundred trees on half a million rows take \ranger{}~\cite{wright2017}, a widely used C++ implementation, two minutes on one core of our test machine, and up to 13 minutes on our slowest data set.
+
+Trees are independent, so CPU libraries train one tree per thread. The speedup then ends at the number of cores, and memory bandwidth often ends it earlier. A GPU has far more parallelism to offer, but one tree does not map onto it easily, because its nodes have very different sizes. The root of a tree holds every sample. Twenty levels further down, about a thousand nodes hold a few dozen samples each. Splitting a large node over the whole GPU works well at the top of the tree and drowns in launch overhead at the bottom. Giving each node a small part of the GPU works well at the bottom and leaves most of the chip idle at the top.
+
+CudaTree~\cite{liao2013} addressed this problem in 2013 by switching from one strategy to the other. We revisit the idea on current hardware, with a stricter goal: the parallel program must return the same forest as the sequential one. This makes speedups easy to interpret, because no time is gained by training a different model. Our contributions are:
+
+\begin{itemize}
+\item a \emph{data-level} splitter that spreads one node over many CUDA blocks, with four optimizations that make it up to five times faster than our first version;
+\item a \emph{node-level} trainer that searches a whole tree level in one GPU call with one block per node, and that keeps sorting and sample partitioning on the GPU;
+\item a \emph{hybrid} that calls both through their public interfaces, chooses by node size, and shares one sample list between them without copying;
+\item an evaluation on four data sets against \ranger{} and CudaTree, with the cases in which the GPU does not pay off.
+\end{itemize}
+
+\section{Proposed Solution}
+
+\subsection{The computation and its cost}
+
+Growing a tree repeats one step per node. The program draws \textit{mtry} candidate features at random. For each candidate it sorts the node's $n$ samples by feature value and tries every position between two different values as a cut. With $l_c$ and $r_c$ samples of class $c$ on the left and right side of the cut, and $n_l$ and $n_r$ samples in total, \ranger{} maximizes
+\begin{equation}
+  \textstyle \frac{1}{n_l}\sum_c l_c^2 + \frac{1}{n_r}\sum_c r_c^2 ,
+\end{equation}
+which is equivalent to minimizing the weighted Gini impurity. The best cut over all candidates splits the node, and its samples are partitioned into two children. The costly parts are the sort, the running class counts and the partition. All three scale with the number of samples in a level, and that number shrinks only slowly with depth.
+
+We extend \ranger{} instead of writing a new trainer. Its data loader, bootstrap, random number generator, stopping rules and output format stay in use, and our code replaces the split search and, in the final versions, the partition. Figure~\ref{fig:design} shows the design.
+
+\begin{figure*}
+  \centering
+  \resizebox{0.97\textwidth}{!}{\input{design}}
+  \caption{The hybrid on one tree level. Nodes with more than $T$ samples go to the data-level search one at a time and use many CUDA blocks each. All other nodes of the level form one batch with one block per node. Without the upper lane this is the node-level version.}
+  \label{fig:design}
+\end{figure*}
+
+\subsection{Data-level: one node, many blocks}
+\label{sec:data}
+
+The data-level splitter handles one node per call. For each candidate feature it gathers the node's values and labels, sorts them on the GPU, computes how many samples of each class lie left of every position, scores all positions in parallel, and reduces the scores to the best cut. Our first version was built from library sorts and scans. Profiling it led to four changes.
+
+\emph{Workspace reuse.} The first version allocated sort and scan buffers for every feature of every node. The buffers now persist and only grow.
+
+\emph{Block scan and score.} The first version ran one global scan per class and stored a prefix matrix with one entry per sample and class. Now each block of 256 sorted samples counts its classes, a short scan over the blocks yields every block's starting counts, and the block finishes the prefix sums in shared memory and scores its positions at once. Global storage falls from $n \times C$ to $\lceil n/256\rceil \times C$ counters for $C$ classes.
+
+\emph{Integer ranks.} Each feature value is replaced once, before training, by its rank among the distinct values of that feature. Ranks keep the order exactly, and radix sort only has to process the bits that the largest rank needs instead of 64-bit doubles. Thresholds are decoded from a dictionary, so cuts do not change. The ranks themselves are computed on the GPU.
+
+\emph{Block histogram.} The class totals of a node were counted with one atomic update per sample on a few global counters. Each block now counts into shared memory first and adds its result to the global counters once.
+
+The splitter can run on its own inside \ranger{}, which then grows trees depth-first and sends only nodes above a size threshold to the GPU. In this mode the GPU also keeps and partitions its own copy of the sample indices, so a large child node does not have to upload them again.
+
+\subsection{Node-level: one level, one block per node}
+\label{sec:node}
+
+The node-level trainer grows a tree breadth-first. The CPU collects every node of the current level that still needs a split and submits them as one batch. A CUDA block then searches one node alone, with its 128 threads sharing the scan. A level with a thousand nodes thus costs one round trip to the GPU instead of a thousand.
+
+The first GPU version did not beat the CPU, because moving the search to the GPU left the preparation on the CPU. We moved the remaining work step by step:
+
+\emph{Resident data.} Rank tables and labels are uploaded once. Each level sends sample indices only. Features with at most 32 distinct values, which includes all binary ones, are not sorted at all. Their class histograms are built in shared memory.
+
+\emph{GPU sort.} For the other features, a kernel packs a 24-bit rank and an 8-bit class label into one 32-bit key. One segmented radix sort then orders all (node, feature) segments of the level together.
+
+\emph{GPU partition.} The order of the samples stays on the GPU in two buffers that swap roles at every level. After the search, a kernel splits each node's segment stably into its children and counts the classes on the left side. The CPU derives the right side by subtraction and has everything it needs to stop, predict or split further, so it no longer touches individual samples.
+
+\subsection{Hybrid: choose by node size}
+\label{sec:hybrid}
+
+One block per node is the wrong shape for the root, where a single block walks through all samples while the rest of the GPU waits. The hybrid sends nodes with more than $T$ samples to the data-level splitter and keeps the rest in the node-level batch. Three decisions make this combination cheap.
+
+First, both parts read the same sample list. The data-level splitter receives a pointer into the node-level buffer, so switching a node from one side to the other moves no samples. Second, the partition has the same shape problem as the search and gets the same treatment. Nodes with more than 2{,}048 samples are partitioned by many blocks: each block counts how many of its 2{,}048 samples go left, a prefix sum turns the counts into write positions, and a second pass writes the samples in stable order. Third, $T$ is compared with the node size and not with the depth, because trees are unbalanced and one level can hold both kinds of nodes.
+
+\subsection{Identical results}
+\label{sec:identical}
+
+Every GPU path must select the cut that sequential \ranger{} selects. Class counts are integers and scores use the same double-precision operations in the same class order. Ties between equal scores are resolved by candidate order and then by position, whichever block finishes first. The CPU draws candidates, bootstrap samples and tie-breaking predictions in \ranger{}'s order. The saved forest can therefore be compared byte by byte with the original, which is how we test (Section~\ref{sec:method}). The stand-alone data-level version visits nodes depth-first and so consumes random numbers in a different order. We compare it with \ranger{} in the same order.
+
+\section{How the Work Is Parallelized}
+
+\begin{table}
+  \caption{How the three strategies use the GPU.}
+  \label{tab:mapping}
+  \small
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular}{@{}l@{\hspace{4pt}}lll@{}}
+    \toprule
+    & Data-level & Node-level & Hybrid \\
+    \midrule
+    GPU calls & per node & per level & per level, plus one \\
+              &          &           & per node above $T$ \\
+    CUDA block & 256 sorted samples & one node & either, by node size \\
+    Thread & one position & 8 positions & either, by node size \\
+    Partition & CPU and GPU & one block per node & many blocks above \\
+              &     &                    & 2{,}048 samples \\
+    Tree order & depth-first & breadth-first & breadth-first \\
+    Weak spot & small nodes & levels with few, & choice of $T$ \\
+              &             & large nodes & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:mapping} summarizes the mapping. The main design decisions were the following.
+
+\textbf{Parallelism inside a tree.} We grow one tree at a time with one CPU thread and take all parallelism from inside the tree. This isolates the effect of the work mapping, which is what we want to study. Growing several trees at once would add to the speedup and is left for future work.
+
+\textbf{Granularity.} A GPU call costs tens of microseconds for launch and synchronization, regardless of its size. Work must be large enough to pay for this. The data-level strategy achieves this through large nodes, the node-level strategy through many nodes per call.
+
+\textbf{Load balance.} In the node-level batch the largest node determines when the kernel finishes, because a block cannot share its node. The threshold $T$ removes exactly these nodes from the batch, so it acts as a load-balancing parameter. Within the data-level search and the multi-block partition, all blocks except the last receive the same number of samples.
+
+\textbf{Synchronization.} Blocks never wait for each other within a kernel. Values that cross block borders, such as class counts and write positions, are exchanged between kernels through prefix sums. Threads of one block synchronize through shared memory. The CPU waits for the GPU twice per level, once for the splits and once for the class counts of the children. Each data-level call of the hybrid adds one wait.
+
+\textbf{Communication.} Features, ranks and labels are uploaded once per forest and bootstrap indices once per tree. After that, a level transfers node descriptions down and splits and class counts up. This volume depends on the number of nodes and not on the number of samples.
+
+\textbf{Use of libraries.} The kernels for class counting, histograms, scoring and, in the node-level and hybrid trainers, best-split selection and partitioning are our own CUDA code. From CUB, the primitives library of the CUDA toolkit, we use radix sort in both trainers. The data-level splitter also uses its scans and reductions and, in stand-alone mode, its partition. No machine-learning library is involved.
+
+\textbf{Changes since the proposal.} We proposed a CPU version with static and dynamic Pthreads scheduling as well. We dropped it to concentrate on comparing the GPU mappings, and single-threaded \ranger{} remains the baseline. In return, the GPU versions go further than planned. Sorting and partitioning also moved to the GPU, the data-level splitter gained its four optimizations, CudaTree became a second baseline, and we compare whole forests instead of small split checks and error rates.
+
+\section{Experimental Methodology}
+\label{sec:method}
+
+\textbf{Platform.} All times were measured on an NVIDIA RTX 5070~Ti with an AMD Ryzen Threadripper 9960X (24~cores), using CUDA~12.
+
+\textbf{Data.} Covertype~\cite{blackard1999} is the main data set. For the other experiments we take 500{,}000 rows each of Poker Hand, PAMAP2~\cite{reiss2012} and KDD Cup 99 from the UCI repository~\cite{uci}. They cover different numbers of features and classes (Table~\ref{tab:data}).
+
+\begin{table}
+  \caption{Data sets. \textit{mtry} is the number of candidate features per node, $\lceil\sqrt{\textit{features}}\,\rceil$.}
+  \label{tab:data}
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}lrrrrl@{}}
+    \toprule
+    Data set & Rows & Features & Classes & \textit{mtry} & Feature types \\
+    \midrule
+    Covertype & 500{,}000 & 54 & 7 & 8 & 10 numeric, 44 binary \\
+    Poker Hand & 500{,}000 & 10 & 10 & 4 & small integers \\
+    PAMAP2 & 500{,}000 & 52 & 13 & 8 & sensor readings \\
+    KDD Cup 99 & 500{,}000 & 41 & 23 & 7 & mixed \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Settings.} Every run trains 100 fully grown trees with bootstrap sampling and the same seed and stopping rules as \ranger{}. All programs use one CPU thread. The baselines are single-threaded \ranger{} and CudaTree, and we report the speedup $S = T_{\ranger{}} / T_{\mathrm{parallel}}$. The hybrid experiments give the mean of three runs.
+
+\textbf{Two versions of Covertype.} The node-level and hybrid experiments use a stratified random sample of 500{,}000 rows, or fewer where stated. The data-level experiments use all 581{,}012 rows in their original order with $\textit{mtry}=7$. There \ranger{} needs only 65.5\,s instead of about 116\,s, although it sees more rows. The main reason is the row order. Neighboring rows of the original file describe neighboring places, so samples that end up in the same node are also close in memory. In a separate test on a laptop, shuffling the same rows made \ranger{} 1.7~times slower. We therefore never compare times across the two setups.
+
+\textbf{What is timed.} All times include transfers, sorting and synchronization, and exclude reading the CSV file. Node-level results (Figure~\ref{fig:node}) and the \ranger{}-based curves of Figure~\ref{fig:data} count tree growing only. The hybrid results (Figure~\ref{fig:hybrid}, Table~\ref{tab:overall}) add the one-time preparation and upload of the training data. For CudaTree we time its \texttt{fit} function, which includes its own preparation.
+
+\textbf{CudaTree.} The original program needs Python~2.7 and CUDA features that no longer exist. We ported it to Python~3 and CUDA~12 without changing its algorithm. Its results are not directly comparable to ours in one respect: it removes duplicates from each bootstrap sample, so a tree sees only about 63\% of the rows, where \ranger{} and our versions process all of them. It also stores features in single precision. Both differences reduce its work, so the comparison favors CudaTree.
+
+\textbf{Correctness.} The experiment scripts save the forest of every GPU run and stop if a single byte differs from \ranger{}'s file. This covers all thresholds and data sets of the hybrid and all steps of the node-level version. We also compare the out-of-bag error. The stand-alone data-level version is compared with \ranger{} growing its trees in the same depth-first order. CudaTree is exempt because it trains a different forest.
+
+\section{Experimental Results}
+
+\begin{figure*}
+  \centering
+  \includegraphics[width=\textwidth]{figures/node_level}
+  \caption{Node-level training on Covertype. (a)~Each step moves one more stage from the CPU to the GPU. \ranger{} has no stage timers. (b)~Time of the final version by tree level. (c)~Speedup of the final version over the same batched algorithm on the CPU, grouped by level width and node size. Empty cells did not occur.}
+  \label{fig:node}
+\end{figure*}
+
+\subsection{Node-level}
+
+\textbf{Moving only the search is not enough.} Figure~\ref{fig:node}(a) shows the steps from CPU to GPU. The batched algorithm on the CPU is slower than \ranger{}. With the search on the GPU the time falls to 103.0\,s, only 11\% below \ranger{}, because about 70\,s of CPU preparation remain. Sorting on the GPU removes most of it and brings the total to 32.2\,s. Now the partition is the largest CPU stage. With the partition on the GPU, samples never return to the CPU, and the total drops to 16.2\,s, $7.2\times$ faster than \ranger{}. The search kernel alone was never the main problem. Most of the gain came from removing the CPU work around it.
+
+\textbf{The data must be large enough.} The speedup is 0.2, 0.5 and $0.8\times$ for 1{,}000, 5{,}000 and 10{,}000 rows, and 3.9, 5.4 and $7.2\times$ for 50{,}000, 100{,}000 and 500{,}000 rows. The two programs break even between 10{,}000 and 50{,}000 rows. Below that, the levels are too small to pay for a GPU call each.
+
+\textbf{The top of the tree dominates.} The first six levels take 55\% of the time (Figure~\ref{fig:node}b). The root alone takes 20\,ms per tree, of which 15\,ms are split search in a single block, while the other multiprocessors of the GPU are idle. Figure~\ref{fig:node}(c) shows the same effect from the other side. Compared with the batched CPU version, the speedup grows with the number of nodes in a level and reaches $25\times$ for at least 512 nodes of 64--255 samples. A level with one large node gains only about $3\times$, and levels with a few tiny nodes are slower than on the CPU.
+
+\begin{figure*}
+  \centering
+  \includegraphics[width=\textwidth]{figures/data_level}
+  \caption{Data-level search on Covertype, 581{,}012 rows. (a)~Time to search one node. (b)~Training time of the forest when nodes above a threshold use the data-level search. The remaining nodes use \ranger{}'s CPU search or CudaTree's own small-node kernel. (c)~Time spent only on searching the nodes above the threshold. Axes in (a) and (c) are logarithmic.}
+  \label{fig:data}
+\end{figure*}
+
+\subsection{Data-level}
+
+\textbf{Fixed cost decides.} \ranger{}'s time for one split grows about 150-fold from 5{,}000 to 500{,}000 samples, from 0.17 to 25.5\,ms. Our first version takes about 1\,ms at 5{,}000 samples and still about 1\,ms at 100{,}000, so nearly all of it is fixed cost: allocations, kernel launches and synchronization. The four optimizations reduce it to 0.19\,ms (Figure~\ref{fig:data}a). The node size from which the GPU wins falls from about 40{,}000 to about 10{,}000 samples. At large sizes the search is up to $34\times$ faster than \ranger{} and up to $2.3\times$ faster than CudaTree's.
+
+\textbf{Each optimization removes a different cost.} Table~\ref{tab:ablation} enables them one at a time. For small nodes, workspace reuse, block scan and integer ranks each save 0.2 to 0.3\,ms. Added up, this is about the 0.8\,ms that the full version saves, so the changes hardly overlap. For 500{,}000 samples, workspace reuse and integer ranks help most, because buffers and sort keys grow with the node. The block histogram alone matters little and only for large nodes.
+
+\textbf{Whole forests gain less.} Inside \ranger{}, the best threshold is 5{,}000 samples, the smallest we tested. Training falls from 65.5 to 36\,s ($1.8\times$), while the first version reaches 44\,s at best. Inside CudaTree, our splitter reduces the time at the same threshold from 27 to 20\,s ($1.4\times$). CudaTree alone reaches 23\,s at its best threshold. At most larger thresholds, the splitter changes little. Figure~\ref{fig:data}(c) isolates the part that we accelerate. Searching all nodes above 5{,}000 samples takes 5.1\,s instead of \ranger{}'s 40.9\,s ($8\times$), and above 100{,}000 samples 0.9 instead of 21.4\,s (more than $20\times$). The whole forest gains less because the splitter handles only a small part of the work. At a threshold of 30{,}000 samples, even the first version accounted for just 13--15\% of the training time. The many small nodes stay on the CPU and dominate. A faster splitter for large nodes cannot help there, which is the reason for the hybrid.
+
+\begin{table}
+  \caption{Time to search one node in milliseconds, by node size. The indented rows enable one optimization each.}
+  \label{tab:ablation}
+  \small
+  \input{tables/ablation}
+\end{table}
+
+\begin{figure*}
+  \centering
+  \includegraphics[width=\textwidth]{figures/hybrid}
+  \caption{Hybrid training with 100 trees. (a)~Training time by threshold, for the hybrid's $T$ and for CudaTree's own switch between its two phases. (b)~Speedup over single-threaded \ranger{}. Hybrid and CudaTree use their best thresholds from~(a).}
+  \label{fig:hybrid}
+\end{figure*}
+
+\begin{table}
+  \caption{Training time in seconds, 500{,}000 rows and 100 trees, and range of the hybrid's advantage.}
+  \label{tab:overall}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    & Cover- & Poker & & KDD & Hybrid is \\
+    & type & Hand & PAMAP2 & Cup 99 & faster by \\
+    \midrule
+    \ranger{}, 1 thread & 117.4 & 89.5 & 780.1 & 32.7 & 9.1--$26.8\times$ \\
+    CudaTree & 19.2 & 22.1 & 59.2 & 10.4 & 2.0--$2.9\times$ \\
+    Data-level only & 197.3 & 1059.8 & 416.5 & 6.4 & 1.8--$107\times$ \\
+    Node-level only & 15.0 & 11.1 & 71.3 & 9.3 & 1.1--$2.6\times$ \\
+    Hybrid & \textbf{7.0} & \textbf{9.9} & \textbf{29.1} & \textbf{3.6} & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Hybrid}
+
+\textbf{Threshold.} We swept $T$ from $2^9$ to $2^{18}$ samples (Figure~\ref{fig:hybrid}a). The best value is $2^{15}=32{,}768$ with 7.0\,s. A small $T$ sends too many small nodes to the data-level path, one GPU call each. A large $T$ leaves big nodes to a single block. Between $2^{14}$ and $2^{16}$ the time changes by less than 7\%, so $T$ needs no fine tuning. CudaTree reaches 19.2\,s at its own best threshold, $2.7\times$ slower. The best $T$ is above the 10{,}000 samples from which the data-level search beats the CPU, because here it competes with the node-level batch.
+
+\textbf{Neither mapping is enough alone.} Table~\ref{tab:overall} and Figure~\ref{fig:hybrid}(b) compare both mappings with their combination. We tuned $T$ on Covertype and used it for all data sets. Node-level alone wins over data-level alone on three data sets, and data-level wins on KDD Cup~99. Sending every node to the data-level splitter is slower than \ranger{} on Covertype ($0.6\times$) and far slower on Poker Hand ($0.08\times$), because each small node pays for its own GPU calls. The hybrid beats the better single mapping everywhere, by 1.1 to $2.5\times$. The gain is smallest on Poker Hand. Its features have at most 13 distinct values, so the node-level version builds histograms instead of sorting, which probably makes its large nodes cheap already.
+
+\textbf{Overall.} The hybrid is 9.1 to $26.8\times$ faster than \ranger{} and 2.0 to $2.9\times$ faster than CudaTree. The largest saving in seconds is on PAMAP2, our slowest data set, where training takes 29.1\,s instead of 780.1\,s with \ranger{} and 59.2\,s with CudaTree. On Covertype, adding the data-level path to the node-level version halves the time from 15.0 to 7.0\,s. This matches the profile in Figure~\ref{fig:node}(b), in which the few large nodes of the first levels took more than half of the time.
+
+\subsection{Limitations}
+
+Our baseline uses one CPU thread. \ranger{} can train trees on all cores, which would shrink the gap on a 24-core processor. We measure how well one tree can be mapped to a GPU, not the best use of the whole machine. Our program also grows one tree at a time, so the GPU is not full in narrow levels. For data sets of 10{,}000 rows or fewer, \ranger{} remains faster. We support classification with numeric features and the Gini criterion only. Finally, CudaTree trains a different forest from less data per tree, so its times show the order of magnitude and not a like-for-like race.
+
+\section{Related Work}
+
+\textbf{CPU libraries.} \ranger{}~\cite{wright2017} is our baseline and code base. It parallelizes over trees with a fixed assignment of trees to threads. This scales with the number of cores but does not shorten the time for one tree. Our work is complementary, since it speeds up the growth of each tree.
+
+\textbf{Early GPU trees and forests.} Sharp~\cite{sharp2008} evaluated and trained forests with graphics shaders for object recognition and accumulated histograms over a set of candidate features. CudaRF~\cite{grahn2011} was an early CUDA implementation of forest training and prediction and outperformed two CPU programs of its time. Nasridinov et al.~\cite{nasridinov2014} built ID3 trees node by node and sorted the records of each node in parallel. This corresponds to our data-level strategy without a counterpart for small nodes.
+
+\textbf{CudaTree}~\cite{liao2013} is the closest work and the origin of the idea to switch strategies. It grows a tree depth-first with data parallelism until nodes fall below a threshold and then processes the remaining nodes breadth-first in batches. We are 2.0 to $2.9\times$ faster on four data sets and differ in three ways. Our level-wise order mixes both strategies within one level and therefore needs no second phase. Our partition also adapts to the node size and never copies samples back to the CPU. And our forests are identical to those of an established CPU library, whereas CudaTree uses its own sampling and split rules. CudaTree can additionally train trees on the CPU and GPU at the same time, which we do not.
+
+\textbf{Histogram-based trainers.} XGBoost~\cite{chen2016} popularized scalable tree boosting, including approximate split search over a limited number of candidate cuts. ThunderGBM~\cite{wen2020} trains boosted trees and Random Forests on GPUs, and the Random Forest of cuML~\cite{cuml} builds trees level by level from binned features. Binning replaces sorting by counting and makes these systems very fast, but the cut is then selected from a limited set of values. We evaluate every cut, as \ranger{} does, and pay for a sort at each node. Our node-level design shares the level-wise batching with cuML. The multi-block path for large nodes addresses the cost that exact search adds at the top of the tree.
+
+\textbf{Sorting.} Our keys are designed for radix sort, whose efficiency on GPUs was established by Satish et al.~\cite{satish2009} and whose cost grows with the number of key bits. Rank encoding exploits exactly this property.
+
+\section{Contributions of Each Member}
+
+\textbf{Yi Chen}: node-level parallelism (Section~\ref{sec:node}). One CUDA block per node, GPU sort and GPU partition, and the profiling that led from 103\,s to 16\,s.
+
+\textbf{Ye Chen}: hybrid parallelism (Section~\ref{sec:hybrid}). Switching the mapping by node size, tuning the threshold $T$, and the comparison with CudaTree on four data sets.
+
+\textbf{Shao Wei Tseng}: data-level parallelism (Section~\ref{sec:data}). The four split-search optimizations, the ablation experiments, and the integration of the data-level splitter into \ranger{} and CudaTree.
+
+\section{Conclusions}
+The right way to map a decision tree to a GPU depends on the node. One block per node fits the many small nodes at the bottom of a tree, where a whole level runs in one call. Many blocks per node fit the few large nodes near the root, which would otherwise keep a single block busy and the rest of the GPU idle. The hybrid uses each mapping where it fits. It trains 100 trees on 500{,}000 Covertype rows in 7.0\,s, $16.8\times$ faster than single-threaded \ranger{} and $2.7\times$ faster than CudaTree, and returns exactly the forest that \ranger{} returns.
+
+Two lessons go beyond this project. Accelerating the obvious hot spot gained only 11\% until the data preparation around it had moved to the GPU as well. And for small tasks, removing fixed costs mattered more than faster kernels.
+
+Future work could grow several trees at once to fill narrow levels, spread trees over several GPUs, and choose $T$ automatically from a short calibration run. Regression trees and categorical features would need new scoring kernels but no change to the design.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}
