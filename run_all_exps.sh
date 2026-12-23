@@ -6,21 +6,16 @@
 #   node    node-level experiments                                     -> results/node_level/
 #   data    data-level experiments 1, 2 and 3                          -> results/data_level/
 #   smoke   quick check with tiny settings; its numbers are not for the report
-# GPU: index 1 (RTX 5070 Ti) unless RANGER_GPU_INDEX=N is set.
+# Environment: RANGER_GPU_INDEX (default 0), CONDA_ENV (default pp-all, see environment.yml)
 set -o pipefail
 what=${1:-all}
 size=${2:-full}
 [[ $what =~ ^(all|node|data|hybrid)$ && $size =~ ^(full|smoke)$ ]] || { sed -n '3,9p' "$0"; exit 2; }
 root=$(cd "$(dirname "$0")" && pwd)
 cd "$root" || exit 1
-gpu=${RANGER_GPU_INDEX:-1}
-
-source /opt/conda/etc/profile.d/conda.sh
-conda activate "${CONDA_ENV:-$HOME/.conda/envs/pp-all}" || { echo "ERROR: cannot activate pp-all"; exit 1; }
-export RANGER_GPU_INDEX=$gpu CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$gpu
+source ./exps_env.sh
+export CUDA_VISIBLE_DEVICES=$gpu
 export PP_CUDATREE_PYTHON=$CONDA_PREFIX/bin/python
-arch=$(nvidia-smi -i "$gpu" --query-gpu=compute_cap --format=csv,noheader) || { echo "ERROR: no GPU $gpu"; exit 1; }
-arch=${arch//./}
 
 mkdir -p logs
 log=$root/logs/exps-$(date +%Y%m%d-%H%M%S).log
@@ -28,6 +23,8 @@ exec > >(tee "$log") 2>&1
 echo "log: $log"
 nvidia-smi -i "$gpu" --query-gpu=index,name,utilization.gpu,memory.used --format=csv
 uptime
+
+prepare_covertype_samples "$root" || { echo "ERROR: cannot prepare Covertype"; exit 1; }
 
 names=()
 declare -A result

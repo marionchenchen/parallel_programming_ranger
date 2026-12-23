@@ -16,7 +16,8 @@ fail() { echo "ERROR: $*" >&2; exit 1; }
 
 echo "== 1/4 checking environment"
 missing=()
-for tool in cmake make g++ nvcc nvidia-smi; do
+cxx=${CXX:-g++}  # Conda exports CXX and has no plain g++
+for tool in cmake make "$cxx" nvcc nvidia-smi; do
   command -v "$tool" >/dev/null || missing+=("$tool")
 done
 ((${#missing[@]} == 0)) || fail "missing commands: ${missing[*]} (nvcc: add the CUDA toolkit's bin/ to PATH)"
@@ -89,16 +90,17 @@ exec > >(tee "$out/run.log") 2>&1
   echo "CUDA toolkit ($cuda_dir):"
   nvcc --version | tail -2
   cmake --version | head -1
-  g++ --version | head -1
+  "$cxx" --version | head -1
   "$python" -c 'import numpy, pandas; print("python packages: numpy", numpy.__version__, "pandas", pandas.__version__)'
 } >"$out/env.txt"
 cat "$out/env.txt"
 
 echo "== 2/4 building (sm_$arch)"
-build=$root/build-node-level
+build=$root/build-hybrid  # the same program as the hybrid experiments
 {
-  cmake -S cpp_version -B "$build" -DCMAKE_BUILD_TYPE=Release -DRANGER_NODE_LEVEL_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES="$arch"
-  cmake --build "$build" -- -j"$(nproc)"
+  cmake -S cpp_version -B "$build" -DCMAKE_BUILD_TYPE=Release -DRANGER_NODE_LEVEL_CUDA=ON \
+    -DCMAKE_CUDA_COMPILER="$(command -v nvcc)" -DCMAKE_CUDA_HOST_COMPILER="$(command -v "$cxx")" -DCMAKE_CUDA_ARCHITECTURES="$arch"
+  cmake --build "$build" -- -j"${PP_BUILD_JOBS:-4}"
 } >"$out/build.log" 2>&1 || { tail -30 "$out/build.log"; fail "build failed, see results/node_level/build.log"; }
 
 echo "== 3/4 Ranger runs (forest compared with native)"
@@ -120,6 +122,7 @@ DETAIL_ALL=$((largest < 50000)) "$exp_dir/run_variants.sh" "$build/ranger" "$out
 
 echo "== 4/4 writing tables"
 "$python" "$exp_dir/tables.py" "$out"
+"$python" "$exp_dir/plots.py" "$out" || echo "WARNING: figures not drawn (matplotlib missing?); the CSV tables are complete" >&2
 # cp "$out/raw/cudatree.txt" "$out/exp0_total_time/"  # CudaTree
 for n in $sizes; do cp "$out/raw/$n-100-native.log" "$out/exp0_total_time/" ; done
 cp "$out"/raw/*-gpusort-device.levels.csv "$out/exp3_level_breakdown/"

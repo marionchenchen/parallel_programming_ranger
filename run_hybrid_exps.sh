@@ -1,37 +1,34 @@
 #!/usr/bin/env bash
 # Hybrid experiments: 1. find the best threshold on Covertype; 2. hybrid vs CudaTree on four datasets.
 # Usage: ./run_hybrid_exps.sh [full|smoke]      (an interrupted full run continues where it stopped)
-# Environment: RANGER_GPU_INDEX (1), DATA (directory with Covertype's train_<rows>.csv),
+# Environment: RANGER_GPU_INDEX (0), DATA (directory with Covertype's train_<rows>.csv),
 #              DATALEVEL (checkout with the CudaTree port, default this one), CONDA_ENV (pp-all)
 set -eo pipefail
 mode=${1:-full}
 [[ $mode == full || $mode == smoke ]] || { sed -n '2,5p' "$0"; exit 2; }
 root=$(cd "$(dirname "$0")" && pwd)
-gpu=${RANGER_GPU_INDEX:-1}
 data=${DATA:-$root/data_prepare/data/prepared}
 datalevel=${DATALEVEL:-$root}
 worker=$datalevel/experiments/data_level/cudatree/benchmark_worker.py
 [[ -f $worker ]] || { echo "ERROR: CudaTree worker not found: $worker (set DATALEVEL)"; exit 1; }
-[[ -f $data/train_1000.csv ]] || { echo "ERROR: no training data in $data (set DATA)"; exit 1; }
 
-source /opt/conda/etc/profile.d/conda.sh
-conda activate "${CONDA_ENV:-$HOME/.conda/envs/pp-all}"
-arch=$(nvidia-smi -i "$gpu" --query-gpu=compute_cap --format=csv,noheader)
+source "$root/exps_env.sh"
+[[ -n ${DATA:-} ]] || prepare_covertype_samples "$root"
+[[ -f $data/train_10000.csv && -f $data/train_500000.csv ]] || { echo "ERROR: no training data in $data (set DATA)"; exit 1; }
 CUDA_VISIBLE_DEVICES=$(nvidia-smi -i "$gpu" --query-gpu=uuid --format=csv,noheader)
 export CUDA_VISIBLE_DEVICES OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 
 out=$root/results/hybrid/$mode
 mkdir -p "$out"
-echo '*' > "$root/results/.gitignore"
 [[ $mode == full ]] || rm -rf "${out:?}"/*
 exec > >(tee -a "$out/run.log") 2>&1
 
-echo "== building (sm_${arch//./})"
+echo "== building (sm_$arch)"
 build=$root/build-hybrid
 {
   cmake -S "$root/cpp_version" -B "$build" -DCMAKE_BUILD_TYPE=Release -DRANGER_NODE_LEVEL_CUDA=ON \
     -DCMAKE_CUDA_COMPILER="$CONDA_PREFIX/bin/nvcc" -DCMAKE_CUDA_HOST_COMPILER="$CXX" \
-    -DCMAKE_CUDA_ARCHITECTURES="${arch//./}"
+    -DCMAKE_CUDA_ARCHITECTURES="$arch"
   cmake --build "$build" -j 8 --target ranger-cli
 } > "$out/build.log" 2>&1 || { tail -30 "$out/build.log"; echo "ERROR: build failed"; exit 1; }
 

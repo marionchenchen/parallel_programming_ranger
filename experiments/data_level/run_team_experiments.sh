@@ -31,7 +31,7 @@ build_target() {
   shift
   local -a options
   read -ra options <<<"$targets"
-  (cd cpp_version/data_level && cmake --preset pp -B "$build/$directory" "-DCMAKE_CUDA_ARCHITECTURES=$arch" "-DRANGER_ROOT=$root/third_party/ranger" "$@")
+  (cd cpp_version/data_level && cmake --preset pp -B "$build/$directory" "-DCMAKE_CUDA_ARCHITECTURES=$arch" "$@")
   cmake --build "$build/$directory" --parallel "${PP_BUILD_JOBS:-4}" --target "${options[@]}"
 }
 

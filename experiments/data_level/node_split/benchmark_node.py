@@ -55,7 +55,7 @@ def main():
         command += ["--split-output", str(output / "splits.csv")]
         manifest.update(command=command, data=str(data), data_sha256=sha(data),
                         binary_sha256=sha(args.binary), mtry=args.mtry,
-                        ranger_sources_sha256={name: sha(ROOT / "src" / name)
+                        ranger_sources_sha256={name: sha(ROOT / "third_party/ranger/src" / name)
                           for name in ("Data.cpp", "Tree.cpp", "TreeClassification.cpp", "utility.cpp")})
         (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
         run = run_live(command, env=os.environ.copy(),

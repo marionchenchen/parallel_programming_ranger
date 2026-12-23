@@ -1,0 +1,22 @@
+# One environment for every experiment on main: node-level, data-level, hybrid and the CudaTree baseline.
+# conda env create -f environment.yml && conda activate pp-all
+name: pp-all
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12            # lib2to3 (used to port CudaTree) was removed in 3.13
+  - gxx_linux-64=12.4.0
+  - make
+  - cmake=4.5.1
+  - cuda-version=12.9      # the only CUDA 12 release PyCUDA 2025.1.2 is packaged for
+  - cuda-nvcc
+  - cuda-cudart-dev
+  - cuda-driver-dev
+  - cuda-cccl
+  - cuda-sanitizer-api
+  - pycuda=2025.1.2
+  - numpy=2.5.5
+  - pandas
+  - scikit-learn
+  - matplotlib-base=3.11.2
