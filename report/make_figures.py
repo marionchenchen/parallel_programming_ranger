@@ -7,7 +7,6 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
-from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.ticker import FuncFormatter, NullLocator
 
 HERE = Path(__file__).resolve().parent
@@ -45,7 +44,7 @@ def save(fig, name):
 
 def node_figure():
     fig, (a, b, c) = plt.subplots(1, 3, figsize=(7.1, 2.15), width_ratios=[1.12, 1, 1.12], layout="constrained")
-    names = {"native": "ranger", "batch-cpu-fused": "batched, CPU", "node-v2-resident": "+ GPU search",
+    names = {"native": "ranger", "node-v2-resident": "+ GPU search",
              "gpusort-host": "+ GPU sort", "gpusort-device": "+ GPU partition"}
     table = pd.read_csv(SLIDES / "stages.csv").set_index("variant").reindex(names)
     a.barh(range(len(names)), table.native, 0.62, color=RANGER)
@@ -72,25 +71,15 @@ def node_figure():
     b.set(xlabel="tree level (0 = root)", ylabel="time per tree (ms)", title="(b) Final version by level")
     b.grid(axis="y")
 
-    grid = pd.read_csv(SLIDES / "width_x_node_size.csv").set_index("width")
-    top = grid.max().max()
-    c.imshow(grid, cmap=LinearSegmentedColormap.from_list("blue", ["#eef5fe", "#84b9f3", "#257de0", "#0e3d7e"]),
-             vmin=0, vmax=top, aspect="auto", origin="lower")
-    for i in range(len(grid)):
-        for j in range(len(grid.columns)):
-            v = grid.iloc[i, j]
-            if pd.notna(v):
-                c.text(j, i, f"{v:.0f}" if v >= 9.95 else f"{v:.1f}" if v >= 0.3 else f"{v:.2f}", ha="center", va="center",
-                       fontsize=6.8, color="white" if v > 0.45 * top else INK)
-    c.set_xticks(range(len(grid.columns)), [s.replace(">=", "≥").replace("-", "–") for s in grid.columns], rotation=35,
-                 ha="right", rotation_mode="anchor")
-    c.set_yticks(range(len(grid)), [w.replace(">=", "≥").replace("-", "–") for w in grid.index])
-    c.set_xticks([x - 0.5 for x in range(1, len(grid.columns))], minor=True)
-    c.set_yticks([y - 0.5 for y in range(1, len(grid))], minor=True)
-    c.grid(which="minor", color="white", lw=1.2)
-    c.tick_params(which="both", length=0)
-    c.spines[:].set_visible(False)
-    c.set(xlabel="median node size of the level (samples)", ylabel="nodes in the level", title="(c) Speedup over batched CPU")
+    v = pd.read_csv(SLIDES / "node_size_speedup.csv")
+    c.bar(range(len(v)), v.speedup, 0.7, color="#44546a")  # not a stage colour
+    for i, y in enumerate(v.speedup):
+        c.annotate(f"{y:.1f}×", (i, y), xytext=(0, 1.5), textcoords="offset points", ha="center", fontsize=6.8)
+    c.set_xticks(range(len(v)), [x.replace(">=", "≥").replace("-", "–") for x in v.node_size], rotation=35, ha="right",
+                 rotation_mode="anchor")
+    c.tick_params(axis="x", length=0)
+    c.set(xlabel="median node size of the level (samples)", ylabel="speedup", title="(c) Speedup over batched CPU", ylim=(0, 15))
+    c.grid(axis="y")
     handles, labels = a.get_legend_handles_labels()
     fig.legend(handles, labels, loc="outside lower center", ncol=6, columnspacing=1.2, handlelength=1.1)
     save(fig, "node_level")
