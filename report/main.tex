@@ -14,11 +14,11 @@
 \title{Accelerating Random Forest Training Through Parallel Computing}
 
 \author{Yi Chen}
-\affiliation{\institution{National Yang Ming Chiao Tung University}\city{Hsinchu}\country{Taiwan}}
+\affiliation{\department{Student ID: 315553019}\institution{National Yang Ming Chiao Tung University}\city{Hsinchu}\country{Taiwan}}
 \author{Ye Chen}
-\affiliation{\institution{National Yang Ming Chiao Tung University}\city{Hsinchu}\country{Taiwan}}
+\affiliation{\department{Student ID: 315552020}\institution{National Yang Ming Chiao Tung University}\city{Hsinchu}\country{Taiwan}}
 \author{Shao Wei Tseng}
-\affiliation{\institution{National Yang Ming Chiao Tung University}\city{Hsinchu}\country{Taiwan}}
+\affiliation{\department{Student ID: 315554005}\institution{National Yang Ming Chiao Tung University}\city{Hsinchu}\country{Taiwan}}
 
 \begin{abstract}
 Training a Random Forest is slow because every tree node sorts its samples by many features. We move this work to a GPU inside the C++ library \ranger{} and compare two mappings. Data-level parallelism spreads one node over many CUDA blocks. Node-level parallelism searches a whole tree level with one block per node. A hybrid chooses by node size. For 100 trees on 500{,}000 Covertype rows, it needs 7.0\,s where single-threaded \ranger{} needs 117.4\,s ($16.8\times$), and it is 2.0--$2.9\times$ faster than CudaTree on four data sets. All our forests are byte-identical to \ranger{}'s.
