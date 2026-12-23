@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Hybrid experiments: 1. find the best threshold on Covertype; 2. hybrid vs CudaTree on four datasets.
+# Hybrid experiments: 1. find the best threshold on Covertype; 2. hybrid vs CudaTree on four datasets;
+# 3. hybrid vs only data-level and only node-level on the same datasets.
 # Usage: ./run_hybrid_exps.sh [full|smoke]      (an interrupted full run continues where it stopped)
 # Environment: RANGER_GPU_INDEX (1), DATA (directory with Covertype's train_<rows>.csv),
 #              DATALEVEL (checkout with the CudaTree port, default this one), CONDA_ENV (pp-all)
 set -eo pipefail
 mode=${1:-full}
-[[ $mode == full || $mode == smoke ]] || { sed -n '2,5p' "$0"; exit 2; }
+[[ $mode == full || $mode == smoke ]] || { sed -n '2,6p' "$0"; exit 2; }
 root=$(cd "$(dirname "$0")" && pwd)
 gpu=${RANGER_GPU_INDEX:-1}
 data=${DATA:-$root/data_prepare/data/prepared}

@@ -1,0 +1,13 @@
+dataset,method,threshold,runs,total_mean_s,total_sd_s,grow_mean_s,grow_sd_s,hybrid_speedup
+covertype,data-level only,0,3,197.2883,0.7284,196.4437,0.7234,28.1827
+covertype,node-level only,1000000000,3,14.9828,0.0361,14.1405,0.0203,2.1403
+covertype,hybrid,32768,3,7.0003,0.0102,6.1506,0.0069,1.0000
+poker,data-level only,0,1,1059.7649,0.0000,1059.5700,0.0000,107.2622
+poker,node-level only,1000000000,3,11.1044,0.0404,10.9137,0.0401,1.1239
+poker,hybrid,32768,3,9.8801,0.0095,9.6900,0.0102,1.0000
+pamap2,data-level only,0,1,416.5371,0.0000,412.6670,0.0000,14.3238
+pamap2,node-level only,1000000000,3,71.2849,0.1073,67.3990,0.1244,2.4513
+pamap2,hybrid,32768,3,29.0801,0.0805,25.1921,0.0918,1.0000
+intrusion,data-level only,0,1,6.3765,0.0000,5.8725,0.0000,1.7860
+intrusion,node-level only,1000000000,3,9.3044,0.0169,8.8019,0.0152,2.6061
+intrusion,hybrid,32768,3,3.5702,0.0123,3.0699,0.0060,1.0000

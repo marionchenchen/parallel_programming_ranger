@@ -1,0 +1,14 @@
+{
+  "ranger": "/home/yechen/pp/parallel_programming_ranger-hybrid/build-hybrid/ranger",
+  "covertype": "/home/yechen/pp/parallel_programming_ranger/data_prepare/data/prepared",
+  "table1": "/home/yechen/pp/parallel_programming_ranger-hybrid/data/table1",
+  "cudatree_worker": "/home/yechen/pp/parallel_programming_ranger-hybrid/experiments/data_level/cudatree/benchmark_worker.py",
+  "out": "/home/yechen/pp/parallel_programming_ranger-hybrid/results/hybrid/full",
+  "datasets": "['covertype', 'poker', 'pamap2', 'intrusion']",
+  "rows": "500000",
+  "thresholds": "[512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144]",
+  "trees": "100",
+  "reps": "3",
+  "partition_threshold": "2048",
+  "gpu": "GPU-250b0ead-b93a-5047-baf8-a3eff9d81528"
+}

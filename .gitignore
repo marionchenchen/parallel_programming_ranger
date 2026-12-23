@@ -22,3 +22,4 @@ build*/
 /experiments/data_level/cudatree/pycuda-cache/
 __pycache__/
 ranger_out.log
+ppt/

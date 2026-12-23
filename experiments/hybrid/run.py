@@ -2,6 +2,12 @@
 
 1. threshold: Covertype, sweep the hybrid's T (and CudaTree's own DFS/BFS threshold).
 2. datasets:  hybrid vs CudaTree on several datasets, each method with its best threshold from 1.
+3. engines:   on every dataset, the hybrid against using only one of its two split searches. All three are
+              the same program: T = 0 sends every node to data-level, T = ALL_NODE sends every node to
+              node-level. Everything else, including how samples are partitioned, stays the same.
+              T = 0 is slow (one GPU call per node), so beyond Covertype it runs only once.
+              CudaTree is timed again here. The figure and table of 2 take CudaTree and the hybrid from
+              these runs, so that the hybrid has the same times in the figures of 2 and 3.
 
 Every run is a fresh process on one GPU with one host thread. Runs are appended to raw.csv, so an
 interrupted batch continues where it stopped. Every hybrid forest must be byte-identical to native
@@ -21,13 +27,17 @@ from pathlib import Path
 LABELS = {
     "ranger": "ranger (1 CPU thread)",
     "cudatree": "CudaTree",
-    "hybrid-api": "hybrid (calls both APIs)",
+    "hybrid-api": "hybrid",
     "hybrid-chunked": "hybrid (built-in chunked)",
 }
 COLORS = {"cudatree": "#e69f00", "hybrid-api": "#d55e00", "hybrid-chunked": "#009e73"}
 TUNED = list(COLORS)
 PLOTTED = ["cudatree", "hybrid-api"]  # the tables also hold hybrid-chunked
 NAMES = {"covertype": "Covertype", "poker": "Poker Hand", "pamap2": "PAMAP2", "intrusion": "KDD Cup 99"}
+# CudaTree's sweep was repeated on a quieter machine (threshold2; a few runs are still slow outliers). Its first sweep, still in raw.csv as
+# "threshold", shared the CPU with other users' jobs and was about 6% slower than the runs of 2 and 3.
+SWEEP = {"cudatree": "threshold2", "hybrid-api": "threshold", "hybrid-chunked": "threshold"}
+ALL_NODE = 10**9  # larger than any node
 FIELDS = ["experiment", "dataset", "method", "threshold", "rep", "grow_s", "total_s", "forest_identical"]
 
 
@@ -135,7 +145,7 @@ class Runner:
                     w.writerow(FIELDS)
                 w.writerow(list(key) + list(result))
             self.done.add(key)
-        print(f"{experiment:9} {dataset:9} {method:14} T={threshold or '-':<6} rep {rep}: "
+        print(f"{experiment:9} {dataset:9} {method:14} T={threshold:<6} rep {rep}: "
               f"{result[1]:.3f} s incl. setup", flush=True)
 
 
@@ -160,7 +170,33 @@ def summarize(args):
 
 
 def best_thresholds(summary):
-    return {m: min(g, key=lambda t: g[t][1][0]) for (e, _, m), g in summary.items() if e == "threshold"}
+    return {m: min(g, key=lambda t: g[t][1][0]) for (e, _, m), g in summary.items() if e == SWEEP.get(m)}
+
+
+def sweep(summary, best, method):
+    """Experiment 1's curve. The best T is chosen from the sweep alone. Its point is then shown with the
+    runs of 2 and 3, which have identical settings, so that every figure gives the same time for it."""
+    group = dict(summary[(SWEEP[method], "covertype", method)])
+    group[best[method]] = dataset_result(summary, best, "covertype", method)[1]
+    return group
+
+
+def source(method):
+    """Experiment whose runs give a method's time in the figure and table of experiment 2."""
+    return "engines" if method in PLOTTED else "datasets"
+
+
+def dataset_result(summary, best, dataset, method):
+    """(threshold, (grow, total, runs)) for experiment 2"""
+    group = summary[(source(method), dataset, method)]
+    t = best.get(method, 0)
+    return t, group[t]
+
+
+def engines(best):
+    """Experiment 3's bars: name -> (threshold of hybrid-api, color)"""
+    return {"data-level only": (0, "#56b4e9"), "node-level only": (ALL_NODE, "#0072b2"),
+            "hybrid": (best["hybrid-api"], COLORS["hybrid-api"])}
 
 
 def report(args):
@@ -174,19 +210,29 @@ def report(args):
         w = csv.writer(f)
         w.writerow(["method", "threshold", "runs", "total_mean_s", "total_sd_s", "grow_mean_s", "grow_sd_s", "best"])
         for method in TUNED:
-            for t, (grow, total, n) in summary[("threshold", "covertype", method)].items():
+            for t, (grow, total, n) in sweep(summary, best, method).items():
                 w.writerow([method, t, n, *cells(*total, *grow), "best" if best[method] == t else ""])
     with (args.out / "2_datasets.csv").open("w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["dataset", "method", "threshold", "runs", "total_mean_s", "total_sd_s", "grow_mean_s", "grow_sd_s",
                     "speedup_vs_cudatree", "speedup_vs_ranger"])
         for dataset in args.datasets:
-            rows = {m: next(iter(summary[("datasets", dataset, m)].items())) for m in LABELS}
+            rows = {m: dataset_result(summary, best, dataset, m) for m in LABELS}
             base = [rows[m][1][1][0] for m in ("cudatree", "ranger")]
             for method, (t, (grow, total, n)) in rows.items():
                 w.writerow([dataset, method, t or "", n, *cells(*total, *grow, *(b / total[0] for b in base))])
+    with (args.out / "3_engines_datasets.csv").open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["dataset", "method", "threshold", "runs", "total_mean_s", "total_sd_s", "grow_mean_s", "grow_sd_s",
+                    "hybrid_speedup"])
+        for dataset in args.datasets:
+            group = summary[("engines", dataset, "hybrid-api")]
+            for name, (t, _) in engines(best).items():
+                grow, total, n = group[t]
+                w.writerow([dataset, name, t, n,
+                            *cells(*total, *grow, total[0] / group[best["hybrid-api"]][1][0])])
     plots(args, summary, best)
-    for name in ("1_threshold_covertype.csv", "2_datasets.csv"):
+    for name in ("1_threshold_covertype.csv", "2_datasets.csv", "3_engines_datasets.csv"):
         print(f"\n{name}\n{(args.out / name).read_text()}")
 
 
@@ -197,7 +243,7 @@ def plots(args, summary, best):
 
     fig, ax = plt.subplots(figsize=(8, 5))
     for method in PLOTTED:
-        group = summary[("threshold", "covertype", method)]
+        group = sweep(summary, best, method)
         ax.errorbar(list(group), [v[1][0] for v in group.values()], yerr=[v[1][1] for v in group.values()],
                     marker="o", capsize=3, color=COLORS[method], label=f"{LABELS[method]}, best T = {best[method]:,}")
         ax.plot(best[method], group[best[method]][1][0], marker="*", ms=16, color=COLORS[method], mec="black", zorder=5)
@@ -215,10 +261,10 @@ def plots(args, summary, best):
     width = 0.4
     for i, method in enumerate(PLOTTED):
         for j, dataset in enumerate(args.datasets):
-            _, (mean, sd), _ = next(iter(summary[("datasets", dataset, method)].values()))
+            _, (_, (mean, sd), _) = dataset_result(summary, best, dataset, method)
             x = j + (i - (len(PLOTTED) - 1) / 2) * (width + 0.02)
             ax.bar(x, mean, width, yerr=sd, capsize=3, color=COLORS[method], label=LABELS[method] if j == 0 else None)
-            base = next(iter(summary[("datasets", dataset, "cudatree")].values()))[1][0]
+            base = dataset_result(summary, best, dataset, "cudatree")[1][1][0]
             note = "" if method == "cudatree" else f"\n{base / mean:.1f}× faster"
             ax.annotate(f"{mean:.1f} s{note}", (x, mean + sd), xytext=(0, 3), textcoords="offset points",
                         ha="center", fontsize=8.5)
@@ -228,6 +274,45 @@ def plots(args, summary, best):
     ax.legend(fontsize=9)
     fig.tight_layout()
     fig.savefig(args.out / "2_datasets.png", dpi=180)
+
+    fig, ax = plt.subplots(figsize=(7, 5))
+    group = summary[("engines", "covertype", "hybrid-api")]
+    fastest = group[best["hybrid-api"]][1][0]
+    for x, (name, (t, color)) in enumerate(engines(best).items()):
+        mean, sd = group[t][1]
+        ax.bar(x, mean, 0.6, yerr=sd, capsize=3, color=color)
+        note = "" if name == "hybrid" else f"\nhybrid is {mean / fastest:.1f}× faster"
+        ax.annotate(f"{mean:.1f} s{note}", (x, mean + sd), xytext=(0, 3), textcoords="offset points",
+                    ha="center", fontsize=9)
+    ax.set_xticks(range(3), list(engines(best)))
+    ax.margins(y=0.12)
+    ax.set(ylabel="training time incl. setup (s)", title=f"Covertype, {args.rows:,} rows, {args.trees} trees")
+    ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(args.out / "3_engines_covertype.png", dpi=180)
+
+    # Log scale: data-level only takes tens to hundreds of times longer than the others.
+    fig, ax = plt.subplots(figsize=(11, 5.5))
+    width = 0.28
+    for j, dataset in enumerate(args.datasets):
+        group = summary[("engines", dataset, "hybrid-api")]
+        fastest = group[best["hybrid-api"]][1][0]
+        for i, (name, (t, color)) in enumerate(engines(best).items()):
+            mean, sd = group[t][1]
+            x = j + (i - 1) * (width + 0.02)
+            ax.bar(x, mean, width, yerr=sd or None, capsize=3, color=color, label=name if j == 0 else None)
+            note = "" if name == "hybrid" else f"\n({mean / fastest:.1f}×)"
+            ax.annotate(f"{mean:.1f} s{note}", (x, mean + sd), xytext=(0, 3), textcoords="offset points",
+                        ha="center", fontsize=8.5)
+    ax.set_yscale("log")
+    ax.margins(y=0.15)
+    ax.set_xticks(range(len(args.datasets)), [NAMES[d] for d in args.datasets])
+    ax.set(ylabel="training time incl. setup (s, log scale)",
+           title=f"{args.rows:,} rows per dataset, {args.trees} trees   (N×) = time relative to hybrid")
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.legend(fontsize=9, ncols=3, loc="upper center", bbox_to_anchor=(0.5, -0.08), frameon=False)
+    fig.tight_layout()
+    fig.savefig(args.out / "3_engines_datasets.png", dpi=180)
 
 
 def main():
@@ -253,7 +338,7 @@ def main():
         for rep in range(1, args.reps + 1):
             for threshold in args.thresholds:
                 for method in TUNED:
-                    runner.run("threshold", "covertype", method, threshold, rep)
+                    runner.run(SWEEP[method], "covertype", method, threshold, rep)
         best = best_thresholds(summarize(args))
         print("best thresholds:", best, flush=True)
         for dataset in args.datasets:
@@ -262,6 +347,14 @@ def main():
             for dataset in args.datasets:
                 for method in TUNED:
                     runner.run("datasets", dataset, method, best[method], rep)
+        for rep in range(1, args.reps + 1):
+            for dataset in args.datasets:
+                for threshold, _ in engines(best).values():
+                    if threshold or dataset == "covertype":
+                        runner.run("engines", dataset, "hybrid-api", threshold, rep)
+                runner.run("engines", dataset, "cudatree", best["cudatree"], rep)
+        for dataset in sorted(args.datasets, key="covertype intrusion pamap2 poker".split().index):
+            runner.run("engines", dataset, "hybrid-api", 0, 1)  # fewest nodes first
     report(args)
 
 
