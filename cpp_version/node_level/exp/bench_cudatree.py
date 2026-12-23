@@ -9,7 +9,7 @@ import pycuda.autoinit  # noqa: F401
 import pycuda.driver as drv
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "third_party" / "cudatree"))
+sys.path.insert(0, str(ROOT / "third_party" / "cudatree_py3"))
 from cudatree import RandomForestClassifier
 
 rows, ntrees = int(sys.argv[1]), int(sys.argv[2])

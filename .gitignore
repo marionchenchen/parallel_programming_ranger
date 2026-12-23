@@ -5,20 +5,30 @@ ranger.Rcheck/
 *.Rproj
 .project
 .cproject
-docs
 ranger*.tar.gz
 ranger*.tgz
 revdep/*
 .vscode
-# Covertype raw/prepared data (regenerate with data_prepare/prepare.py)
-data_prepare/data/
 build*/
-# Experiment inputs, outputs and generated files
+.venv/
+__pycache__/
+# Raw and prepared data sets (regenerate with data_prepare/)
 /data/
-/data_prepare/data
-/results/
+/data_prepare/data/
+# Experiment outputs and generated files
+/results/*
+!/results/figures/
+!/results/tables/
 /logs/
+/plot/
+CMakeUserPresets.json
+*.pyc
+.pytest_cache/
+.env
+.env.*
+/experiments/data_level/cudatree/build/
+/experiments/data_level/cudatree/data/
+/experiments/data_level/cudatree/env*/
 /experiments/data_level/cudatree/compat/
 /experiments/data_level/cudatree/pycuda-cache/
-__pycache__/
 ranger_out.log
