@@ -15,3 +15,10 @@
 ^ranger.*\.tgz$
 revdep/*
 ^\.vscode$
+^experiments$
+^third_party$
+^data_prepare$
+^data$
+^results$
+^build.*$
+^README\.ranger\.md$

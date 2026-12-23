@@ -59,7 +59,7 @@ class DataLevelSplitter:
         return left.value, right.value, feature.value, left_size.value - 1
 
 
-def forest_with_data_level(base, library_path, device_input=False, setup_timings=None):
+def load_library(library_path, device_input):
     library = ctypes.CDLL(library_path)
     library.pp_cudatree_create.argtypes = [RealArray, IndexArray, Size, Size, Index]
     library.pp_cudatree_create.restype = Handle
@@ -73,7 +73,11 @@ def forest_with_data_level(base, library_path, device_input=False, setup_timings
             ctypes.POINTER(Index), ctypes.POINTER(Index), ctypes.POINTER(Real), ctypes.POINTER(Real)]
         library.pp_cudatree_split_device.restype = ctypes.c_int
     library.pp_cudatree_error.restype = ctypes.c_char_p
+    return library
 
+
+def forest_with_data_level(base, library_path, device_input=False, setup_timings=None):
+    library = load_library(library_path, device_input)
     class DataLevelForest(base):
         def fit_init(self, samples, target):
             super().fit_init(samples, target)

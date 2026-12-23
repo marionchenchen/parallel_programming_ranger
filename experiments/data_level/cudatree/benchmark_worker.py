@@ -29,6 +29,9 @@ def main():
     p.add_argument('--data-level-library', help='Replace CudaTree DFS Gini with a serial GPU splitter')
     p.add_argument('--data-level-variant', choices=['original', 'four_optimizations'], default='four_optimizations')
     p.add_argument('--data-level-device-input', action='store_true', help='Pass CudaTree device buffers to the splitter')
+    p.add_argument('--paired-dfs-build', help='Time native and GPU-direct splitters on each native DFS node')
+    p.add_argument('--fixed-node-sizes', type=int, nargs='+', help='Pair splitters on exact sampled node sizes')
+    p.add_argument('--node-selection-exporter', help='Export the original Covertype ablation sample and features')
     p.add_argument('--time-dfs-splits', action='store_true')
     p.add_argument('--time-fit-init', action='store_true', help='Profile synchronized GPU fit initialization')
     p.add_argument('--profile-fit-phases', action='store_true', help='Profile GPU training phases and workload counts')
@@ -50,6 +53,18 @@ def main():
         p.error('Explicit bootstrap draws and DFS splitter replacement require --method gpu')
     if a.data_level_device_input and not a.data_level_library:
         p.error('--data-level-device-input requires --data-level-library')
+    if a.paired_dfs_build and (a.method != 'gpu' or a.data_level_library or a.time_dfs_splits or
+                                 a.time_fit_init or a.bootstrap_mode != 'unique' or a.bootstrap_draws_dir):
+        p.error('--paired-dfs-build requires a standalone native GPU run with unique bootstrap')
+    if a.paired_dfs_build:
+        a.paired_dfs_build = os.path.abspath(a.paired_dfs_build)
+    if a.fixed_node_sizes:
+        if not a.paired_dfs_build or not a.node_selection_exporter:
+            p.error('--fixed-node-sizes requires --paired-dfs-build and --node-selection-exporter')
+        a.fixed_node_sizes = sorted(set(a.fixed_node_sizes))
+        if a.fixed_node_sizes[0] < 2 or a.fixed_node_sizes[-1] > a.rows:
+            p.error('Fixed node sizes must be between 2 and the number of rows')
+        a.node_selection_exporter = os.path.abspath(a.node_selection_exporter)
     if a.bootstrap_draws_dir:
         a.bootstrap_draws_dir = os.path.abspath(a.bootstrap_draws_dir)
     if a.data_level_library:
@@ -105,12 +120,13 @@ def main():
         version = 'CudaTree 0.6 with Python 3 / CUDA 12 compatibility patches'
         # Warm a full-size tree so uint32-index kernels and all dataset-specific
         # modules are compiled before formal timing, as in upstream benchmarks.
-        warmup = RandomForestClassifier(n_estimators=1, max_features=a.mtry, bootstrap=True)
-        warm_start = clock()
-        warmup.fit(x, y, bfs_threshold=threshold)
-        cuda.Context.synchronize()
-        extra['warmup_seconds'] = clock()-warm_start
-        del warmup
+        if not a.fixed_node_sizes:
+            warmup = RandomForestClassifier(n_estimators=1, max_features=a.mtry, bootstrap=True)
+            warm_start = clock()
+            warmup.fit(x, y, bfs_threshold=threshold)
+            cuda.Context.synchronize()
+            extra['warmup_seconds'] = clock()-warm_start
+            del warmup
         if a.method == 'gpu':
             factory = lambda trees: RandomForestClassifier(n_estimators=trees, max_features=a.mtry,
                                               bootstrap=True, verbose=True)
@@ -127,6 +143,24 @@ def main():
         warmup.fit(x[:10000], y[:10000].copy())
         del warmup
     np.random.seed(a.seed)
+    if a.fixed_node_sizes:
+        from cudatree import RandomClassifierTree
+        from paired_dfs import PairedDfs
+
+        forest = RandomForestClassifier(n_estimators=1, max_features=a.mtry, bootstrap=False)
+        paired = PairedDfs(forest, RandomClassifierTree, a.paired_dfs_build, a.seed, a.rows, fixed=True)
+        try:
+            extra.update(paired.measure_fixed(x, y, a.fixed_node_sizes, a.node_selection_exporter,
+                                              a.output, a.seed))
+        finally:
+            paired.close()
+        extra.pop('bfs_threshold')
+        result = dict(method='gpu', status='ok', samples=len(y), features=x.shape[1],
+                      mtry=a.mtry, seed=a.seed, bootstrap=False, version=version,
+                      python=sys.version, conda_prefix=sys.prefix, details=extra)
+        with open(a.output, 'w') as handle:
+            json.dump(result, handle, indent=2)
+        return
     forest = factory(a.trees)
     phase_profile = None
     if a.profile_fit_phases:
@@ -182,12 +216,21 @@ def main():
             return result
 
         RandomClassifierTree._RandomClassifierTree__gini = timed_gini
+    paired = None
+    if a.paired_dfs_build:
+        from cudatree import RandomClassifierTree
+        from paired_dfs import PairedDfs
+        paired = PairedDfs(forest, RandomClassifierTree, a.paired_dfs_build, a.seed, a.rows)
     start = clock()
-    if a.method in ('gpu', 'hybrid'):
-        forest.fit(x, y, bfs_threshold=threshold)
-        cuda.Context.synchronize()
-    else:
-        forest.fit(x, y)
+    try:
+        if a.method in ('gpu', 'hybrid'):
+            forest.fit(x, y, bfs_threshold=threshold)
+            cuda.Context.synchronize()
+        else:
+            forest.fit(x, y)
+    finally:
+        if paired is not None:
+            paired.close()
     seconds = clock()-start
     if phase_profile is not None:
         extra['fit_phases'] = phase_profile.results()
@@ -205,6 +248,8 @@ def main():
         extra['dfs_split_wall_seconds'] = sum(dfs_times)
         extra['dfs_split_calls'] = len(dfs_sizes)
         extra['dfs_min_node_samples'] = int(min(dfs_sizes)) if dfs_sizes else None
+    if paired is not None:
+        extra.update(paired.results(a.output, threshold, a.trees))
     if a.method == 'hybrid':
         assert forest._cuda_forest.bfs_threshold == threshold
         extra['gpu_trees'] = len(forest._cuda_forest._trees)
@@ -226,7 +271,9 @@ def main():
         extra['dfs_splitter'] = a.data_level_variant if a.data_level_library else 'cudatree'
         if a.data_level_library:
             extra['data_level_device_input'] = a.data_level_device_input
-        extra['timing_scope'] = 'fit wall time including fit_init/upload; excludes data loading, warmup and prediction'
+        extra['timing_scope'] = ('instrumented fit including ablation splitters and rank initialization'
+                                 if paired is not None else
+                                 'fit wall time including fit_init/upload; excludes data loading, warmup and prediction')
     elif a.method == 'sklearn':
         assert len(forest.estimators_) == a.trees
     elif a.method == 'wiserf':

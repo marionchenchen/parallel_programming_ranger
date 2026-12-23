@@ -87,7 +87,9 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
-def plot(rows, output, warmup, rounds=1, variants=None, note=None):
+def plot(rows, output, warmup=0, rounds=1, variants=None, note=None, *,
+         subtitle=None, panel_titles=None, fixed_x_range=False, full_limit=500000,
+         fixed_points=()):
     os.environ.setdefault("MPLCONFIGDIR", str(output / "matplotlib-cache"))
     import matplotlib
     matplotlib.use("Agg")
@@ -105,17 +107,27 @@ def plot(rows, output, warmup, rounds=1, variants=None, note=None):
         ("cuda_ms", "latency.png", "Mean split latency (ms, log scale)"),
     ]:
         fig, axes = plt.subplots(1, 2, figsize=(18, 7.5) if len(names) > 10 else (16, 6))
-        for axis, limit, title in zip(axes, [100000, 500000], ["5k–100k (step 5k)", "Full range including 200k–500k"]):
+        titles = panel_titles or ("5k–100k (step 5k)", "Full range including 200k–500k")
+        for axis, limit, title in zip(axes, [100000, full_limit], titles):
             current = [r for r in rows if r["samples"] <= limit]
             x = [r["samples"] / 1000 for r in current]
+            sampled = [r for r in fixed_points if r["samples"] <= limit]
+            sampled_x = [r["samples"] / 1000 for r in sampled]
             for name in names:
                 axis.plot(x, [r[f"{name}_{metric}"] for r in current],
                           marker="D" if name == "all_feature_parallel" else "^" if name in {"workspace_blockscan_rank", "workspace_blockscan_histogram", "workspace_rank_histogram"} else "o",
                           markersize=4, color=colors[name],
                           linewidth=2.4 if name in {"all", "all_feature_parallel"} else 1.5,
                           linestyle=styles.get(name, "-"), label=LABELS[name])
+                if sampled:
+                    axis.plot(sampled_x, [r[f"{name}_{metric}"] for r in sampled],
+                              linestyle="none", marker="D", markersize=5,
+                              markerfacecolor="none", color=colors[name])
             if metric == "cuda_ms":
                 axis.plot(x, [r["ranger_shared_ms"] for r in current], ":", color="#888888", label="ranger")
+                if sampled:
+                    axis.plot(sampled_x, [r["ranger_shared_ms"] for r in sampled], linestyle="none",
+                              marker="D", markerfacecolor="none", markersize=5, color="#888888")
                 axis.set_yscale("log")
             else:
                 axis.set_yscale("linear")
@@ -126,12 +138,15 @@ def plot(rows, output, warmup, rounds=1, variants=None, note=None):
                      ylabel=ylabel)
             axis.set_xticks([5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100] if limit == 100000
                             else [5, 50, 100, 200, 300, 400, 500])
+            if fixed_x_range:
+                axis.set_xlim(0, limit/1000 + 5)
             axis.grid(alpha=0.2)
         handles, labels = axes[0].get_legend_handles_labels()
         fig.legend(handles, labels, loc="lower center", ncol=4 if len(names) > 7 else 3,
                    fontsize=9.5 if len(names) > 7 else 11, bbox_to_anchor=(0.5, 0.045 if note else 0.01))
-        fig.suptitle(f"Covertype: {len(names)} data-level configurations vs native ranger\n"
-                     f"{rounds} rounds × 1 measured split; arithmetic mean; {warmup} warmups per round; mtry=7; seed=42; initialization excluded", fontsize=14)
+        detail = subtitle or (f"{rounds} rounds × 1 measured split; arithmetic mean; "
+                              f"{warmup} warmups per round; mtry=7; seed=42; initialization excluded")
+        fig.suptitle(f"Covertype: {len(names)} data-level configurations vs native ranger\n{detail}", fontsize=14)
         if note:
             fig.text(0.5, 0.012, note, ha="center", fontsize=9)
         fig.subplots_adjust(top=0.82, bottom=0.32 if len(names) > 10 else 0.28 if note else 0.23, left=0.06, right=0.98, wspace=0.23)
