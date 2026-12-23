@@ -764,7 +764,7 @@ void ArgumentHandler::displayHelp() {
   std::cout << "    --split-partition WHERE      host (default) or device: keep samples on the GPU and partition them there (gpusort modes)." << std::endl;
   std::cout << "    --split-prepare MODE          sort, indexed, compressed, fused, ranked, resident, gpusort, or gpusort-chunked." << std::endl;
   std::cout << "    --split-profile-cardinality    Group fallback sort time by node size and feature cardinality." << std::endl;
-  std::cout << "    --split-profile PREFIX        Write timing CSVs (requires --nthreads 1)." << std::endl;
+  std::cout << "    --split-profile PREFIX        Write timing CSVs." << std::endl;
   std::cout << "    --split-hybrid-threshold T    Hybrid (node-v2/verify with gpusort): nodes with more than T samples use data-level" << std::endl;
   std::cout << "                                  (multi-block) search, the others node-level (one block per node)." << std::endl;
   std::cout << "    --split-hybrid-engine ENGINE  Data-level search of the hybrid: api (default, calls pp::CudaSplitter per node) or" << std::endl;

@@ -122,8 +122,8 @@ void run_ranger(const ArgumentHandler& arg_handler, std::ostream& verbose_out) {
   if (run.indexed && !run.batched()) {
     throw std::invalid_argument("Indexed split preparation requires a batch backend");
   }
-  if ((run.batched() || !run.profile.empty()) && arg_handler.nthreads != 1) {
-    throw std::invalid_argument("The selected backend or profiling requires --nthreads 1");
+  if (run.batched() && arg_handler.nthreads != 1) {
+    throw std::invalid_argument("The selected backend requires --nthreads 1");
   }
   if (run.batched() && (arg_handler.treetype != TREE_CLASSIFICATION || arg_handler.probability ||
       arg_handler.splitrule != LOGRANK || !arg_handler.predict.empty() || !arg_handler.catvars.empty() ||

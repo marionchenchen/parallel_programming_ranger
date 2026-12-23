@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # Run the team's experiments one after the other, all from this folder, on one GPU.
-# Usage: ./run_all_exps.sh [all|node|data|hybrid] [smoke]
-#   all     hybrid, then node-level, then data-level (default)
+# Usage: ./run_all_exps.sh [all|node|data|hybrid|scaling] [smoke]
+#   all     hybrid, node-level, scaling, then data-level (default)
 #   hybrid  threshold on Covertype; hybrid vs CudaTree on 4 datasets   -> results/hybrid/
 #   node    node-level experiments                                     -> results/node_level/
+#   scaling data size, parts of the hybrid, CPU threads, all methods on one file (needs hybrid first)
+#                                                                      -> results/hybrid/scaling/
 #   data    data-level experiments 1, 2 and 3                          -> results/data_level/
 #   smoke   quick check with tiny settings; its numbers are not for the report
 # Environment: RANGER_GPU_INDEX (default 0), CONDA_ENV (default pp-all, see environment.yml)
 set -o pipefail
 what=${1:-all}
 size=${2:-full}
-[[ $what =~ ^(all|node|data|hybrid)$ && $size =~ ^(full|smoke)$ ]] || { sed -n '3,9p' "$0"; exit 2; }
+[[ $what =~ ^(all|node|data|hybrid|scaling)$ && $size =~ ^(full|smoke)$ ]] || { sed -n '3,11p' "$0"; exit 2; }
 root=$(cd "$(dirname "$0")" && pwd)
 cd "$root" || exit 1
 source ./exps_env.sh
@@ -44,6 +46,9 @@ fi
 if [[ $what == all || $what == node ]]; then
   if [[ $size == smoke ]]; then export EXP_SIZES="1000 5000"; else unset EXP_SIZES; fi
   run node-level ./run_node_level_exps.sh
+fi
+if [[ $what == all || $what == scaling ]]; then
+  run scaling ./run_hybrid_scaling.sh "$size"
 fi
 if [[ $what == all || $what == data ]]; then
   if [[ $size == smoke ]]; then mode=smoke out=team-smoke; else mode=all out=team-covertype; fi
