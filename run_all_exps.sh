@@ -5,12 +5,14 @@
 #   ./run_all_exps.sh                        (the real runs, several hours)
 # Usage: ./run_all_exps.sh [all|hybrid|node|data|scaling|collect] [smoke]
 #   all      hybrid, node, then data (default)
-#   hybrid   threshold on Covertype; ranger, CudaTree, hybrid and each single mapping on 4 data sets -> results/hybrid/
-#   node     node-level experiments                                                                -> results/node_level/
-#   data     data-level experiments 1, 2 and 3                                                     -> results/data_level/
+#   hybrid   threshold on Covertype; ranger, CudaTree, hybrid and each single mapping on 4 data sets
+#   node     node-level experiments
+#   data     data-level experiments 1, 2 and 3
 #   scaling  extra, not in the report: data size, parts of the hybrid, CPU threads (run hybrid first)
 #   collect  only pack the existing results again
 #   smoke    tiny settings in separate folders; the numbers are not for the report
+# Results: results/{hybrid/full,node_level,data_level/team-covertype}-local/. The same folders without -local hold
+# the team's measurements and are never changed.
 # It activates the environment, downloads the data, builds, runs, and packs tables and figures into one archive.
 # A failed group does not stop the others. After an interruption, run the same command again: hybrid and data
 # continue where they stopped, node starts over (its former results are renamed, not deleted).
@@ -18,7 +20,7 @@
 set -o pipefail
 what=${1:-all}
 size=${2:-full}
-[[ $# -le 2 && $what =~ ^(all|hybrid|node|data|scaling|collect)$ && $size =~ ^(full|smoke)$ ]] || { sed -n '6,17p' "$0"; exit 2; }
+[[ $# -le 2 && $what =~ ^(all|hybrid|node|data|scaling|collect)$ && $size =~ ^(full|smoke)$ ]] || { sed -n '6,19p' "$0"; exit 2; }
 root=$(cd "$(dirname "$0")" && pwd)
 cd "$root" || exit 1
 
@@ -26,7 +28,10 @@ collect() { # pack tables, figures and settings, but no forests, data or caches
   local archive=results/exps-$size-$(date +%Y%m%d-%H%M%S).tar.gz
   local -a skip=(-path results/figures -o -path results/tests -o -name work -o -name numpy -o -name '*cache*')
   [[ $size == smoke ]] || skip+=(-o -name '*smoke*')
-  [[ ! -d results/hybrid/full-local ]] || skip+=(-o -path results/hybrid/full)  # another machine's measurements
+  local folder  # leave out the team's measurements where this machine has its own
+  for folder in hybrid/full node_level data_level/team-covertype; do
+    [[ ! -d results/$folder-local ]] || skip+=(-o -path "results/$folder")
+  done
   local -a only=(-true)
   [[ $size == full ]] || only=(-path '*smoke*')
   find results \( "${skip[@]}" \) -prune -o -type f \( -name '*.csv' -o -name '*.json' -o -name '*.png' -o -name '*.txt' \) \
@@ -88,7 +93,7 @@ if wants data; then
     run data-level "${data_level[@]}" smoke "$arch" results/data_level/team-smoke
     run data-level-ablation "${data_level[@]}" ablation "$arch" results/data_level/team-smoke 5000 50000
   else
-    run data-level "${data_level[@]}" all "$arch" results/data_level/team-covertype
+    run data-level "${data_level[@]}" all "$arch" results/data_level/team-covertype-local
   fi
 fi
 

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # One-click rerun of the node-level experiments: check the environment, build, run, write CSV tables. No arguments.
-# Results go to results/node_level/ (an existing one is renamed, never deleted).
+# Results go to results/node_level-local/ (an existing one is renamed, never deleted).
+# results/node_level/ holds the team's measurements.
 #
 # Required environment variable:
 #   RANGER_GPU_INDEX  physical GPU to run every experiment on (see nvidia-smi -L)
 # Optional environment variable:
 #   EXP_SIZES         data sizes, e.g. "1000 5000" for a quick smoke test (default: all six)
-#   EXP_OUT           output folder under results/ (default: node_level)
+#   EXP_OUT           output folder under results/ (default: node_level-local)
 set -euo pipefail
 root=$(cd "$(dirname "$0")" && pwd)
 cd "$root"
@@ -69,7 +70,7 @@ for n in $sizes; do [[ -f $data/prepared/train_$n.csv ]] || fail "no data set of
 busy=$(nvidia-smi -i "$GPU_INDEX" --query-compute-apps=pid --format=csv,noheader | wc -l)
 ((busy == 0)) || echo "WARNING: GPU $GPU_INDEX already runs $busy compute process(es); timings will be affected" >&2
 
-out=$root/results/${EXP_OUT:-node_level}
+out=$root/results/${EXP_OUT:-node_level-local}
 if [[ -e $out ]]; then
   old=$out.prev-$(date +%Y%m%d-%H%M%S)
   mv "$out" "$old"
@@ -102,7 +103,7 @@ build=$root/build-hybrid  # the same program as the hybrid experiments
   cmake -S cpp_version -B "$build" -DCMAKE_BUILD_TYPE=Release -DRANGER_NODE_LEVEL_CUDA=ON \
     -DCMAKE_CUDA_COMPILER="$(command -v nvcc)" -DCMAKE_CUDA_HOST_COMPILER="$(command -v "$cxx")" -DCMAKE_CUDA_ARCHITECTURES="$arch"
   cmake --build "$build" -- -j"${PP_BUILD_JOBS:-4}"
-} >"$out/build.log" 2>&1 || { tail -30 "$out/build.log"; fail "build failed, see results/node_level/build.log"; }
+} >"$out/build.log" 2>&1 || { tail -30 "$out/build.log"; fail "build failed, see $out/build.log"; }
 
 echo "== 3/4 Ranger runs (forest compared with native)"
 # With only small sizes (smoke test) every variant still runs, so that every table is exercised.

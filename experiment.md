@@ -22,7 +22,7 @@ conda activate pp-all
 export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0
 arch=$(nvidia-smi -i 0 --query-gpu=compute_cap --format=csv,noheader | tr -d .)
 
-bash experiments/data_level/run_team_experiments.sh all "$arch" results/data_level/team-covertype
+bash experiments/data_level/run_team_experiments.sh all "$arch" results/data_level/team-covertype-local
 ```
 
 `smoke` 用完整資料。實驗 1、1-2、2 每組只訓練一棵樹並檢查 300k、500k 兩個門檻，實驗 3 用一棵樹量測樣本數大於 5k 的 DFS 節點。`./run_all_exps.sh data smoke` 另外用 5k 和 50k 兩種大小跑一次人工指定節點的實驗 3。
@@ -33,7 +33,7 @@ bash experiments/data_level/run_team_experiments.sh all "$arch" results/data_lev
 
 ## 輸出位置
 
-腳本把結果寫到指令最後指定的目錄。上面的正式範例使用 `results/data_level/team-covertype/`，smoke 使用 `results/data_level/team-smoke/`。相對路徑以執行指令時所在的目錄為準。
+腳本把結果寫到指令最後指定的目錄。上面的正式範例使用 `results/data_level/team-covertype-local/`，smoke 使用 `results/data_level/team-smoke/`。相對路徑以執行指令時所在的目錄為準。
 
 | 輸出子目錄 | 內容 |
 |---|---|
@@ -41,7 +41,7 @@ bash experiments/data_level/run_team_experiments.sh all "$arch" results/data_lev
 | `ablation-fixed-nodes/` | 實驗 3 人工指定節點的圖、各大小摘要、逐輪配對量測與設定 |
 | `ablation-real-nodes/` | `smoke` 與選用的 `ablation-real`：實際 DFS 節點的圖、分組摘要、逐節點配對量測與設定 |
 
-`results/` 由 Git 忽略，組員跑出的結果留在自己的機器。GitHub 上 [已發布的圖集](experiments/data_level/README.md#gallery-1) 對應到 `experiments/data_level/figures/` 和 `experiments/data_level/summaries/` 裡的整理版本。
+重跑的結果由 Git 忽略，留在自己的機器。報告使用的 RTX 5070 Ti 數據收錄在 `results/data_level/team-covertype/`，不要用它當輸出目錄。GitHub 上 [已發布的圖集](experiments/data_level/README.md#gallery-1) 對應到 `experiments/data_level/figures/` 和 `experiments/data_level/summaries/` 裡的整理版本。
 
 ## 實驗 1 與 1-2 · 不同門檻的森林訓練時間
 
@@ -76,7 +76,7 @@ Ranger 計 `Forest::grow`，CudaTree 計含初始化的 `fit`。六組總圖會�
 
 ```bash
 python experiments/data_level/threshold/run_covertype_data_level.py --plot-only \
-  --output results/data_level/team-covertype/threshold
+  --output results/data_level/team-covertype-local/threshold
 ```
 
 ## 實驗 3 · 人工指定節點的 data-level 消融

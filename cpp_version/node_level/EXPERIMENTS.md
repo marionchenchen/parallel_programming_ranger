@@ -37,7 +37,7 @@ export PATH=/usr/local/cuda/bin:$PATH
 export RANGER_GPU_INDEX=0
 ```
 
-同一批要互相比較的實驗請都用同一張卡，不要中途更換；開新的 terminal 或 tmux 後要重新設定。用到的卡會記錄在 `results/node_level/env.txt`。
+同一批要互相比較的實驗請都用同一張卡，不要中途更換；開新的 terminal 或 tmux 後要重新設定。用到的卡會記錄在 `results/node_level-local/env.txt`。
 
 ## 資料放哪
 沒有現成資料的話：下載 [covertype.zip](https://archive.ics.uci.edu/static/public/31/covertype.zip) 放到 `data_prepare/data/raw/`，script 會自動產生上面的檔案。
@@ -71,7 +71,7 @@ EXP_SIZES="1000 5000" ./run_node_level_exps.sh
 
 ## 結果在哪
 
-都在 `results/node_level/`（不進版控）。再跑一次時，舊的資料夾會改名成 `results/node_level.prev-<時間>/`，不會被刪掉。
+都在 `results/node_level-local/`（不進版控，`results/node_level/` 是報告使用的數據）。再跑一次時，舊的資料夾會改名成 `results/node_level-local.prev-<時間>/`，不會被刪掉。
 
 | 資料夾 | 內容 |
 |---|---|
@@ -92,7 +92,7 @@ EXP_SIZES="1000 5000" ./run_node_level_exps.sh
 | `Cannot import: ...` | 重做步驟 1 |
 | `download .../covertype.zip` | `data_prepare/data/prepared/` 缺檔案，見「資料放哪」 |
 | `choose the GPU first` 或 `RANGER_GPU_INDEX=... is not one of` | 設定 `RANGER_GPU_INDEX`（步驟 4） |
-| `build failed` | 看 `results/node_level/build.log` |
+| `build failed` | 看 `results/node_level-local/build.log` |
 | `MISMATCH: ...` | 森林和 native 不一致，代表程式有問題，結果不能用 |
 
 ## CudaTree 比較

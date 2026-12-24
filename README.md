@@ -32,15 +32,25 @@ conda env create -f environment.yml      # 只需一次，所有實驗共用 pp-
 
 | 指令 | 內容 | 輸出 |
 |---|---|---|
-| `./run_all_exps.sh hybrid` | Covertype 上掃描門檻 T；四個資料集上比較 ranger、CudaTree、hybrid、只用 data-level、只用 node-level | `results/hybrid/full/`；已有別台機器的數據時寫到 `full-local/` |
-| `./run_all_exps.sh node` | 1k–500k 總時間、逐階段優化、節點大小 × 層寬、逐層分解 | `results/node_level/` |
-| `./run_all_exps.sh data` | 15 個門檻的森林訓練時間、門檻以上的 split 時間、四項優化的消融 | `results/data_level/team-covertype/` |
+| `./run_all_exps.sh hybrid` | Covertype 上掃描門檻 T；四個資料集上比較 ranger、CudaTree、hybrid、只用 data-level、只用 node-level | `results/hybrid/full-local/` |
+| `./run_all_exps.sh node` | 1k–500k 總時間、逐階段優化、節點大小 × 層寬、逐層分解 | `results/node_level-local/` |
+| `./run_all_exps.sh data` | 15 個門檻的森林訓練時間、門檻以上的 split 時間、四項優化的消融 | `results/data_level/team-covertype-local/` |
 | `./run_all_exps.sh scaling` | 選用，報告沒有使用：資料量、hybrid 各部分的貢獻、CPU 執行緒數（需先跑 `hybrid`） | `results/hybrid/scaling/` |
 | `./run_all_exps.sh collect` | 不跑實驗，只把現有結果重新打包 | `results/exps-full-<時間>.tar.gz` |
 
 每個指令後面加 `smoke` 就用小設定跑，結果放在名稱含 `smoke` 的資料夾，數字不可用於報告。
 
-`results/hybrid/full/` 是報告使用的數據（RTX 5070 Ti、Threadripper 9960X）：`raw.csv` 是每次執行的時間，其餘是整理後的表。`results/hybrid/ranger_24_threads.csv` 是原版 ranger 用 24 個執行緒的時間，由 `experiments/hybrid/ranger_threads.py` 產生。
+報告使用的原始數據（RTX 5070 Ti、Threadripper 9960X）已收錄在下列位置，重跑實驗不會動到它們。`report/make_figures.py` 直接從這些檔案畫出報告的圖表。
+
+| 數據 | 位置 |
+|---|---|
+| Hybrid、CudaTree 與單一策略 | `results/hybrid/full/`，`raw.csv` 是每次執行的時間 |
+| 原版 ranger 用 24 個執行緒 | `results/hybrid/ranger_24_threads.csv`，由 `experiments/hybrid/ranger_threads.py` 產生 |
+| Node-level | `results/node_level/` |
+| Data-level 森林與門檻以上的 split | `results/data_level/team-covertype/threshold/` |
+| Data-level 消融（30 輪，每輪重抽候選特徵） | `results/data_level/team-covertype/ablation-fixed-nodes/` |
+
+`team-covertype/` 裡的 `ablation/`、`ablation-data-level/`、`ablation-cudatree/` 是較早的 3 輪版本，整批只用一組候選特徵，報告沒有使用。`results/figures/data_level/03_ablation_*.png` 是這個版本的圖。
 
 各組的細節：[node-level 實驗](cpp_version/node_level/EXPERIMENTS.md)、[data-level 實驗](experiment.md)、[data-level 圖集](experiments/data_level/README.md)。其他 `results/` 不進版控，只收錄上述數據與 `results/figures/`。
 
