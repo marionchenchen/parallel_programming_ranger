@@ -144,7 +144,7 @@ Every GPU path must select the cut that sequential \ranger{} selects. Class coun
 
 Table~\ref{tab:mapping} summarizes the mapping. The main design decisions were the following.
 
-\textbf{Parallelism inside a tree.} We grow one tree at a time with one CPU thread and take all parallelism from inside the tree. This isolates the effect of the work mapping, which is what we want to study. Growing several trees at once would add to the speedup and is left for future work.
+\textbf{Parallelism inside a tree.} We grow one tree at a time with one CPU thread and take all parallelism from inside the tree. This isolates the effect of the work mapping, which is what we want to study. Parallelism across trees, as in \ranger{}, could be added on top and is left for future work (Section~\ref{sec:limits}).
 
 \textbf{Granularity.} A GPU call costs tens of microseconds for launch and synchronization, regardless of its size. Work must be large enough to pay for this. The data-level strategy achieves this through large nodes, the node-level strategy through many nodes per call.
 
@@ -269,8 +269,13 @@ Table~\ref{tab:mapping} summarizes the mapping. The main design decisions were t
 \textbf{Overall.} The hybrid is 9.1 to $26.8\times$ faster than \ranger{} and 2.0 to $2.9\times$ faster than CudaTree. The largest saving in seconds is on PAMAP2, our slowest data set, where training takes 29.1\,s instead of 780.1\,s with \ranger{} and 59.2\,s with CudaTree. On Covertype, adding the data-level path to the node-level version halves the time from 15.0 to 7.0\,s. This matches the profile in Figure~\ref{fig:node}(b), in which the few large nodes of the first levels took more than half of the time.
 
 \subsection{Limitations}
+\label{sec:limits}
 
-Our baseline uses one CPU thread, but \ranger{} can train one tree per core. With 24 threads it needs 10.3\,s on Covertype, 6.2\,s on Poker Hand, 178.8\,s on PAMAP2 and 3.2\,s on KDD Cup~99 (means of two runs). The hybrid is still 1.5 and $6.1\times$ faster on Covertype and PAMAP2, but slower on Poker Hand ($0.6\times$) and KDD Cup~99 ($0.9\times$). We measure how well one tree maps to a GPU, not the best use of the whole machine. Our program grows one tree at a time, so narrow levels do not fill the GPU. For data sets of 10{,}000 rows or fewer, \ranger{} remains faster. We support classification with numeric features and the Gini criterion only. Finally, CudaTree trains a different forest from less data per tree, so its times show the order of magnitude and not a like-for-like race.
+Our baseline uses one CPU thread, but \ranger{} can train one tree per core. With 24 threads it needs 10.3\,s on Covertype, 6.2\,s on Poker Hand, 178.8\,s on PAMAP2 and 3.2\,s on KDD Cup~99 (means of two runs). The hybrid is still 1.5 and $6.1\times$ faster on Covertype and PAMAP2, but slower on Poker Hand ($0.6\times$) and KDD Cup~99 ($0.9\times$). We measure how well one tree maps to a GPU, not the best use of the whole machine.
+
+The two approaches can be combined, because \ranger{}'s threads work across trees and the hybrid works inside one tree. While the GPU grows some trees, the idle cores could grow others. Several CPU threads could also send their trees to the GPU at the same time, which would help to fill it on narrow levels. Every tree has its own random seed, so the forest would not change. Our program does not support this yet and runs with one CPU thread, so we have no measurement. The two speedups would not simply multiply, because all threads would share one GPU.
+
+For data sets of 10{,}000 rows or fewer, \ranger{} remains faster. We support classification with numeric features and the Gini criterion only. Finally, CudaTree trains a different forest from less data per tree, so its times show the order of magnitude and not a like-for-like race.
 
 \section{Related Work}
 
@@ -297,7 +302,7 @@ The right way to map a decision tree to a GPU depends on the node. One block per
 
 Two lessons are general. Accelerating the obvious hot spot gained only 11\% until its data preparation moved to the GPU too. For small tasks, lower fixed costs mattered more than faster kernels.
 
-Future work could grow several trees at once to fill narrow levels, spread trees over several GPUs, and choose $T$ automatically from a short calibration run. Regression trees and categorical features would need new scoring kernels but no change to the design.
+Future work could combine the hybrid with \ranger{}'s parallelism across trees, spread trees over several GPUs, and choose $T$ automatically from a short calibration run. Regression trees and categorical features would need new scoring kernels but no change to the design.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{references}
