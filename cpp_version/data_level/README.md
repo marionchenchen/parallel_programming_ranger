@@ -1,5 +1,7 @@
 # Random Forest：CUDA Data-level parallelism
 
+> 在 `main` 上所有實驗共用一個環境：`conda env create -f environment.yml`，再執行 `./run_all_exps.sh data`（見 [experiment.md](../../experiment.md)）。以下的 `PPfinal` 與獨立的 CudaTree 環境是在 `data-level` branch 開發時的設定，保留作為紀錄。
+
 本專案實作 proposal 的 data-level backend，並接入 本 repository 的 ranger 的 C++ classification core。
 CPU 管理決策樹、bootstrap、候選 features、節點分割與 OOB 預測；GPU 計算單一節點的最佳 Gini split。
 

@@ -1,5 +1,7 @@
 # Data-level 實驗與成果
 
+> 在 `main` 上所有實驗共用一個環境：`conda env create -f environment.yml`，再執行 `./run_all_exps.sh data`（見 [experiment.md](../../experiment.md)）。以下的 `PPfinal` 與獨立的 CudaTree 環境是在 `data-level` branch 開發時的設定，保留作為紀錄。
+
 本目錄集中收錄 data-level 實驗程式、實驗設置、成果圖及數據摘要。以下指令皆從 repository 根目錄執行。
 
 | 閱讀入口 | 內容 |

@@ -1,5 +1,7 @@
 # CudaTree 對照工具
 
+> 在 `main` 上所有實驗共用一個環境：`conda env create -f environment.yml`，再執行 `./run_all_exps.sh data`（見 [experiment.md](../../../experiment.md)）。以下的 `PPfinal` 與獨立的 CudaTree 環境是在 `data-level` branch 開發時的設定，保留作為紀錄。
+
 原始碼位於 `third_party/CudaTree/`，來源與固定版本見 [第三方清單](../../../third_party/README.md)。Python 3／CUDA 12 相容性調整只寫入本目錄的 `compat/`，不修改第三方原始碼。
 
 ```bash

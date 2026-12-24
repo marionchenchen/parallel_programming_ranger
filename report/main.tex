@@ -150,11 +150,11 @@ Table~\ref{tab:mapping} summarizes the mapping. The main design decisions were t
 
 \textbf{Load balance.} In the node-level batch the largest node determines when the kernel finishes, because a block cannot share its node. The threshold $T$ removes exactly these nodes from the batch, so it acts as a load-balancing parameter. Within the data-level search and the multi-block partition, all blocks except the last receive the same number of samples.
 
-\textbf{Synchronization.} Blocks never wait for each other within a kernel. Values that cross block borders, such as class counts and write positions, are exchanged between kernels through prefix sums. Threads of one block synchronize through shared memory. The CPU waits for the GPU twice per level, once for the splits and once for the class counts of the children. Each data-level call of the hybrid adds one wait.
+\textbf{Synchronization.} Blocks never wait for each other within a kernel. Values that cross block borders, such as class counts and write positions, are exchanged between kernels through prefix sums. Threads of one block synchronize through shared memory. In each level the CPU waits for its uploads, for the splits, and for the class counts of the children. Each data-level call of the hybrid adds one wait.
 
 \textbf{Communication.} Features, ranks and labels are uploaded once per forest and bootstrap indices once per tree. After that, a level transfers node descriptions down and splits and class counts up. This volume depends on the number of nodes and not on the number of samples.
 
-\textbf{Use of libraries.} The kernels for class counting, histograms, scoring and, in the node-level and hybrid trainers, best-split selection and partitioning are our own CUDA code. From CUB, the primitives library of the CUDA toolkit, we use radix sort in both trainers. The data-level splitter also uses its scans and reductions and, in stand-alone mode, its partition. No machine-learning library is involved.
+\textbf{Use of libraries.} The kernels for class counting, histograms and scoring are our own CUDA code. So are the best-split selection of the node-level batch and the partition of the node-level and hybrid trainers. Our proposal announced CUDA libraries for sorting and prefix scans. From CUB, the primitives library of the CUDA toolkit, we use radix sort in both trainers and the scan over block counts in the data-level splitter. Beyond the proposal, that splitter also takes the final reduction over all blocks from CUB and, in stand-alone mode, the partition. No machine-learning library is involved.
 
 \textbf{Changes since the proposal.} We proposed a CPU version with static and dynamic Pthreads scheduling as well. We dropped it to concentrate on comparing the GPU mappings, and single-threaded \ranger{} remains the baseline. In return, the GPU versions go further than planned. Sorting and partitioning also moved to the GPU, the data-level splitter gained its four optimizations, CudaTree became a second baseline, and we compare whole forests instead of small split checks and error rates.
 
@@ -275,7 +275,7 @@ Our baseline uses one CPU thread, but \ranger{} can train one tree per core. Wit
 
 The two approaches can be combined, because \ranger{}'s threads work across trees and the hybrid works inside one tree. While the GPU grows some trees, the idle cores could grow others. Several CPU threads could also send their trees to the GPU at the same time, which would help to fill it on narrow levels. Every tree has its own random seed, so the forest would not change. Our program does not support this yet and runs with one CPU thread, so we have no measurement. The two speedups would not simply multiply, because all threads would share one GPU.
 
-For data sets of 10{,}000 rows or fewer, \ranger{} remains faster. We support classification with numeric features and the Gini criterion only. Finally, CudaTree trains a different forest from less data per tree, so its times show the order of magnitude and not a like-for-like race.
+For data sets of 10{,}000 rows or fewer, \ranger{} remains faster. We support classification with numeric features, at most 32 classes and the Gini criterion only. Finally, CudaTree trains a different forest from less data per tree, so its times show the order of magnitude and not a like-for-like race.
 
 \section{Related Work}
 
