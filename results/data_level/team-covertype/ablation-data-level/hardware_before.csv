@@ -1,0 +1,3 @@
+name, driver_version, utilization.gpu [%], memory.used [MiB]
+NVIDIA GeForce RTX 5090, 595.99.02, 0 %, 2 MiB
+NVIDIA GeForce RTX 5070 Ti, 595.99.02, 36 %, 2 MiB
