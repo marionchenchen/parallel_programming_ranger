@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Draw the report's figures and tables from report/data/slides/. Usage: python report/make_figures.py"""
+"""Draw the report's figures and tables. Usage: python report/make_figures.py
+
+Hybrid: measurements in results/hybrid/full/. Node-level and data-level: report/data/slides/.
+"""
 import math
 from pathlib import Path
 
@@ -11,6 +14,7 @@ from matplotlib.ticker import FuncFormatter, NullLocator
 
 HERE = Path(__file__).resolve().parent
 SLIDES, FIGURES, TABLES = HERE / "data" / "slides", HERE / "figures", HERE / "tables"
+MEASURED = HERE.parent / "results" / "hybrid" / "full"
 INK, MUTED, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 # One colour per method in every figure.
 RANGER, CUDATREE, HYBRID, NODE, DATALEVEL = "#7a7a7a", "#f47230", "#257de0", "#00b894", "#6a4ce2"
@@ -118,12 +122,13 @@ def data_figure():
 
 def hybrid_figure():
     fig, (a, b) = plt.subplots(1, 2, figsize=(7.1, 2.1), width_ratios=[1, 2], layout="constrained")
-    t = pd.read_csv(SLIDES / "threshold.csv")
-    for name, label, color in (("cudatree", "CudaTree", CUDATREE), ("hybrid", "hybrid", HYBRID)):
-        a.plot(t.threshold, t[name], color=color, **MARK)
-        best = t.loc[t[name].idxmin()] if name == "cudatree" else t[t.threshold == 32768].iloc[0]
-        a.annotate(f"{label}: {best[name]:.1f} s", (best.threshold, best[name]), xytext=(0, -6), textcoords="offset points",
-                   ha="center", va="top")
+    sweep = pd.read_csv(MEASURED / "1_threshold_covertype.csv")
+    for method, label, color in (("cudatree", "CudaTree", CUDATREE), ("hybrid-api", "hybrid", HYBRID)):
+        t = sweep[sweep.method == method]
+        a.errorbar(t.threshold, t.total_mean_s, yerr=t.total_sd_s, color=color, capsize=1.5, elinewidth=0.8, **MARK)
+        best = t[t.best == "best"].iloc[0]
+        a.annotate(f"{label}: {best.total_mean_s:.1f} s", (best.threshold, best.total_mean_s), xytext=(0, -6),
+                   textcoords="offset points", ha="center", va="top")
     a.set_xscale("log", base=2)
     a.set_xticks([2 ** e for e in (9, 11, 13, 15, 17)])
     a.xaxis.set_major_formatter(FuncFormatter(lambda n, _: f"$2^{{{round(math.log2(n))}}}$"))
@@ -131,11 +136,13 @@ def hybrid_figure():
     a.set(ylim=(0, None), xlabel="threshold T (samples)", ylabel="training time (s)", title="(a) Threshold, Covertype")
     a.grid(axis="y")
 
-    d = pd.read_csv(SLIDES / "datasets.csv").set_index("dataset")
+    single, both = (pd.read_csv(MEASURED / f).pivot(index="dataset", columns="method", values="total_mean_s")
+                    for f in ("3_engines_datasets.csv", "2_datasets.csv"))
+    d = both.join(single.drop(columns="hybrid"))
     names = {"covertype": "Covertype", "poker": "Poker Hand", "pamap2": "PAMAP2", "intrusion": "KDD Cup 99"}
-    for i, (method, label, color) in enumerate((("node", "node-level only", NODE), ("data", "data-level only", DATALEVEL),
-                                                ("cudatree", "CudaTree", CUDATREE), ("hybrid", "hybrid", HYBRID))):
-        v = (d.ranger / d[method] if method != "hybrid" else d.hybrid_speedup).reindex(names)
+    for i, (method, label, color) in enumerate((("node-level only",) * 2 + (NODE,), ("data-level only",) * 2 + (DATALEVEL,),
+                                                ("cudatree", "CudaTree", CUDATREE), ("hybrid-api", "hybrid", HYBRID))):
+        v = (d.ranger / d[method]).reindex(names)
         x = [j + (i - 1.5) * 0.21 for j in range(len(names))]
         b.bar(x, v, 0.19, color=color, label=label)
         for xx, y in zip(x, v):
