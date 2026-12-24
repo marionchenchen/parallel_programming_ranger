@@ -32,3 +32,4 @@ CMakeUserPresets.json
 /experiments/data_level/cudatree/compat/
 /experiments/data_level/cudatree/pycuda-cache/
 ranger_out.log
+ppt/

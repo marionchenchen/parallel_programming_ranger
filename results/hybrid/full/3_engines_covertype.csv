@@ -1,0 +1,4 @@
+method,threshold,runs,total_mean_s,total_sd_s,grow_mean_s,grow_sd_s,hybrid_speedup
+data-level only,0,3,197.2883,0.7284,196.4437,0.7234,28.1827
+node-level only,1000000000,3,14.9828,0.0361,14.1405,0.0203,2.1403
+hybrid,32768,3,7.0003,0.0102,6.1506,0.0069,1.0000

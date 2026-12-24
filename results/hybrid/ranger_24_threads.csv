@@ -1,0 +1,9 @@
+dataset,threads,rep,grow_s,total_s,forest_identical,load_before
+covertype,24,1,9.672,10.227,1,9.8
+poker,24,1,5.986,6.137,1,12.5
+pamap2,24,1,178.085,181.974,1,14.3
+intrusion,24,1,2.888,3.221,1,29.8
+covertype,24,2,9.791,10.347,1,27.2
+poker,24,2,6.204,6.355,1,28.1
+pamap2,24,2,171.670,175.558,1,27.6
+intrusion,24,2,2.823,3.156,1,25.3

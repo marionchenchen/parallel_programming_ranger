@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Hybrid experiments: 1. find the best threshold on Covertype; 2. hybrid vs CudaTree on four datasets.
+# Hybrid experiments: 1. find the best threshold on Covertype; 2. hybrid vs CudaTree on four datasets;
+# 3. hybrid vs only data-level and only node-level on the same datasets.
 # Usage: ./run_hybrid_exps.sh [full|smoke]      (an interrupted full run continues where it stopped)
 # Environment: RANGER_GPU_INDEX (0), DATA (directory with Covertype's train_<rows>.csv),
 #              DATALEVEL (checkout with the CudaTree port, default this one), CONDA_ENV (pp-all)
 set -eo pipefail
 mode=${1:-full}
-[[ $mode == full || $mode == smoke ]] || { sed -n '2,5p' "$0"; exit 2; }
+[[ $mode == full || $mode == smoke ]] || { sed -n '2,6p' "$0"; exit 2; }
 root=$(cd "$(dirname "$0")" && pwd)
 data=${DATA:-$root/data_prepare/data/prepared}
 datalevel=${DATALEVEL:-$root}
@@ -19,6 +20,8 @@ CUDA_VISIBLE_DEVICES=$(nvidia-smi -i "$gpu" --query-gpu=uuid --format=csv,nohead
 export CUDA_VISIBLE_DEVICES OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 
 out=$root/results/hybrid/$mode
+# results/hybrid/full holds the team's measurements. Another checkout or machine writes to full-local instead.
+if [[ $mode == full && -f $out/config.json ]] && ! grep -qF "\"out\": \"$out\"" "$out/config.json"; then out+=-local; fi
 mkdir -p "$out"
 [[ $mode == full ]] || rm -rf "${out:?}"/*
 exec > >(tee -a "$out/run.log") 2>&1

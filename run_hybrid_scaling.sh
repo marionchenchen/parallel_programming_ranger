@@ -14,6 +14,7 @@ CUDA_VISIBLE_DEVICES=$(nvidia-smi -i "$gpu" --query-gpu=uuid --format=csv,nohead
 export CUDA_VISIBLE_DEVICES OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 
 table=$root/results/hybrid/$mode/1_threshold_covertype.csv
+[[ ! -f $root/results/hybrid/$mode-local/1_threshold_covertype.csv ]] || table=$root/results/hybrid/$mode-local/1_threshold_covertype.csv
 [[ -f $table ]] || { echo "ERROR: run ./run_all_exps.sh hybrid${mode/full/} first (missing $table)"; exit 1; }
 best() { awk -F, -v m="$1" '$1 == m && $8 ~ /best/ {print $2}' "$table"; }
 out=$root/results/hybrid/scaling
