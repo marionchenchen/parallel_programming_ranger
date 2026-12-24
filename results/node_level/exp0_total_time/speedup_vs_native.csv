@@ -1,0 +1,7 @@
+rows,variant,grow_s,native_s,speedup
+1000,gpusort-device,0.248,0.046,0.184
+5000,gpusort-device,0.515,0.275,0.533
+10000,gpusort-device,0.745,0.584,0.784
+50000,gpusort-device,2.116,8.23,3.89
+100000,gpusort-device,3.702,19.948,5.388
+500000,gpusort-device,16.174,115.831,7.162
