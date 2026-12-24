@@ -19,7 +19,7 @@ git clone -b main https://github.com/marionchenchen/parallel_programming_ranger.
 cd parallel_programming_ranger
 conda env create -f environment.yml      # 只需一次，所有實驗共用 pp-all
 
-./run_all_exps.sh all smoke              # 先用小設定確認整條流程能跑
+./run_all_exps.sh all smoke              # 先用小設定確認整條流程能跑，RTX 3060 筆電上約 15 分鐘
 ./run_all_exps.sh                        # 正式實驗，跑出報告所有圖表的數據
 ```
 
