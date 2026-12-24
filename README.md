@@ -12,24 +12,33 @@
 
 ## 快速開始
 
-需要 Linux 或 WSL、Conda，以及支援 CUDA 12 的 NVIDIA GPU。所有指令從 repository 根目錄執行。
+需要 Linux 或 WSL、Conda、支援 CUDA 12 的 NVIDIA GPU、網路，以及約 15 GB 硬碟空間。從 repository 根目錄執行：
 
 ```bash
-conda env create -f environment.yml
+git clone -b main https://github.com/marionchenchen/parallel_programming_ranger.git
+cd parallel_programming_ranger
+conda env create -f environment.yml      # 只需一次，所有實驗共用 pp-all
 
-./run_all_exps.sh all smoke      # 先用小設定確認每組實驗都能跑
-./run_all_exps.sh all            # 正式實驗
-./run_all_exps.sh hybrid         # 只跑一組：hybrid、node、scaling 或 data
+./run_all_exps.sh all smoke              # 先用小設定確認整條流程能跑
+./run_all_exps.sh                        # 正式實驗，跑出報告所有圖表的數據
 ```
 
-腳本會自動啟用 `pp-all` 環境、下載並準備資料、依 GPU 架構編譯，最後列出每組的 OK／FAILED。多張 GPU 時用 `RANGER_GPU_INDEX=N` 選卡，預設 0。量測時請保持 CPU 和 GPU 閒置。
+腳本會啟用環境、先下載並準備好所有資料，再依 GPU 架構編譯，依序跑 hybrid、node-level、data-level，最後列出每組的 OK／FAILED，並把 CSV、圖和設定打包成 `results/exps-full-<時間>.tar.gz`。要交換數據時傳這個檔案即可。
 
-| 實驗 | 內容 | 輸出 |
+- **時間：** 全部約 4–5 小時。hybrid 在 RTX 5070 Ti 上約 2 小時，node-level 在 RTX 3090 Ti 上約 18 分鐘，data-level 在 RTX 2080 Ti 上約 2 小時。量測時請保持 CPU 和 GPU 閒置。
+- **遠端執行：** 連線可能中斷時，用 `nohup ./run_all_exps.sh >/dev/null 2>&1 &`，進度看 `logs/` 裡最新的檔案。
+- **中斷或失敗：** 一組失敗不影響其他組。重跑同一個指令，hybrid 和 data-level 會續跑，node-level 會重新開始。
+- **多張 GPU：** 用 `RANGER_GPU_INDEX=N` 選卡，預設 0。
+
+| 指令 | 內容 | 輸出 |
 |---|---|---|
-| `hybrid` | Covertype 上掃描門檻 T；四個資料集上比較 ranger、CudaTree、hybrid，以及只用 data-level、只用 node-level（只用 data-level 很慢，全部約需數小時） | `results/hybrid/{smoke,full}/`；重跑時寫到 `full-local/` |
-| `scaling` | 資料量、hybrid 各部分的貢獻、CPU 執行緒數，以及所有方法跑同一個檔案（需先跑 `hybrid`） | `results/hybrid/scaling/` |
-| `node` | 1k–500k 總時間、逐階段優化、節點大小 × 層寬、逐層分解 | `results/node_level/` |
-| `data` | 15 個門檻的森林訓練時間、門檻以上的 split 時間、四項優化的消融 | `results/data_level/{team-smoke,team-covertype}/` |
+| `./run_all_exps.sh hybrid` | Covertype 上掃描門檻 T；四個資料集上比較 ranger、CudaTree、hybrid、只用 data-level、只用 node-level | `results/hybrid/full/`；已有別台機器的數據時寫到 `full-local/` |
+| `./run_all_exps.sh node` | 1k–500k 總時間、逐階段優化、節點大小 × 層寬、逐層分解 | `results/node_level/` |
+| `./run_all_exps.sh data` | 15 個門檻的森林訓練時間、門檻以上的 split 時間、四項優化的消融 | `results/data_level/team-covertype/` |
+| `./run_all_exps.sh scaling` | 選用，報告沒有使用：資料量、hybrid 各部分的貢獻、CPU 執行緒數（需先跑 `hybrid`） | `results/hybrid/scaling/` |
+| `./run_all_exps.sh collect` | 不跑實驗，只把現有結果重新打包 | `results/exps-full-<時間>.tar.gz` |
+
+每個指令後面加 `smoke` 就用小設定跑，結果放在名稱含 `smoke` 的資料夾，數字不可用於報告。
 
 `results/hybrid/full/` 是報告使用的數據（RTX 5070 Ti、Threadripper 9960X）：`raw.csv` 是每次執行的時間，其餘是整理後的表。`results/hybrid/ranger_24_threads.csv` 是原版 ranger 用 24 個執行緒的時間，由 `experiments/hybrid/ranger_threads.py` 產生。
 

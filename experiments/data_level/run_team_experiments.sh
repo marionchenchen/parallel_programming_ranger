@@ -14,8 +14,11 @@ root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
 build="$root/build/data-level-team/sm$arch"
 python_bin=$(command -v python)
-cudatree_python=$(realpath -m -s "${PP_CUDATREE_PYTHON:-experiments/data_level/cudatree/env/bin/python}")
-: "${CONDA_PREFIX:?Activate the PPfinal Conda environment first}"
+: "${CONDA_PREFIX:?Activate the Conda environment first: conda activate pp-all}"
+# pp-all also runs CudaTree. The former separate environment is used if it exists.
+default_cudatree=experiments/data_level/cudatree/env/bin/python
+[[ -x $default_cudatree ]] || default_cudatree=$python_bin
+cudatree_python=$(realpath -m -s "${PP_CUDATREE_PYTHON:-$default_cudatree}")
 export CUDA_DEVICE_ORDER=PCI_BUS_ID
 export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0}"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1

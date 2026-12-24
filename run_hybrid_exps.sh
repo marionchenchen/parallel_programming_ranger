@@ -48,11 +48,7 @@ build=$root/build-hybrid
 args=()
 [[ $mode == full ]] || args=(--rows 10000 --thresholds 512 4096 --trees 5 --reps 1)
 echo "== data"
-sizes=(10000 500000)
-for name in poker pamap2 intrusion; do
-  [[ -f $root/data/table1/$name/rows_10000.json && -f $root/data/table1/$name/rows_500000.json ]] ||
-    python "$root/data_prepare/prepare_benchmark_datasets.py" --datasets "$name" --sizes "${sizes[@]}"
-done
+prepare_table1 "$root" poker pamap2 intrusion
 echo "== running"
 python "$root/experiments/hybrid/run.py" --ranger "$build/ranger" --covertype "$data" --table1 "$root/data/table1" --cudatree-worker "$worker" \
   --out "$out" "${args[@]}"

@@ -6,6 +6,7 @@
 #   RANGER_GPU_INDEX  physical GPU to run every experiment on (see nvidia-smi -L)
 # Optional environment variable:
 #   EXP_SIZES         data sizes, e.g. "1000 5000" for a quick smoke test (default: all six)
+#   EXP_OUT           output folder under results/ (default: node_level)
 set -euo pipefail
 root=$(cd "$(dirname "$0")" && pwd)
 cd "$root"
@@ -68,7 +69,7 @@ for n in $sizes; do [[ -f $data/prepared/train_$n.csv ]] || fail "no data set of
 busy=$(nvidia-smi -i "$GPU_INDEX" --query-compute-apps=pid --format=csv,noheader | wc -l)
 ((busy == 0)) || echo "WARNING: GPU $GPU_INDEX already runs $busy compute process(es); timings will be affected" >&2
 
-out=$root/results/node_level
+out=$root/results/${EXP_OUT:-node_level}
 if [[ -e $out ]]; then
   old=$out.prev-$(date +%Y%m%d-%H%M%S)
   mv "$out" "$old"

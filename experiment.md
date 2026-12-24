@@ -2,42 +2,30 @@
 
 本文件涵蓋 [實驗筆記](https://hackmd.io/IQ9S6XSST9KhIpL3D7IIjg) 的 data-level 部分。所有指令從 repository 根目錄執行。以下流程會在組員的機器上重新建置程式與量測，可從新 checkout 開始。先確認目前 checkout 包含本文件及 `experiments/data_level/run_team_experiments.sh`。
 
-## 環境
+## 環境與執行
 
-使用 Linux x86-64 或 WSL、Conda，以及可執行 CUDA 12 的 NVIDIA GPU。第一次請建立兩個環境。螢幕上看到的環境與 CUDA 裝置會影響結果，整批量測使用同一張卡。
+使用 Linux x86-64 或 WSL、Conda，以及可執行 CUDA 12 的 NVIDIA GPU。所有實驗共用一個環境，CudaTree 也包含在內。
 
 ```bash
-conda env create -f cpp_version/data_level/environment.yml
-conda env create -p ./experiments/data_level/cudatree/env \
-  -f experiments/data_level/cudatree/environment.yml
-conda activate PPfinal
-nvidia-smi -L
-nvidia-smi --query-gpu=index,name,compute_cap --format=csv
+conda env create -f environment.yml      # 只需一次
+
+./run_all_exps.sh data smoke             # 先驗證所有入口與 GPU 工作路徑
+./run_all_exps.sh data                   # 正式跑實驗 1、1-2、2、3
 ```
 
-選定一張卡後設定 `CUDA_VISIBLE_DEVICES`，下方的 `0` 是範例。若使用 GPU UUID，可從 `nvidia-smi -L` 複製完整的 `GPU-…`。將命令中的 CUDA 架構換成你選的卡，例如 RTX 2080 Ti 是 `75`，RTX 30 系列通常是 `86`。
+腳本會啟用環境、下載完整 Covertype（581,012 筆、54 個特徵、7 類）、偵測 GPU 架構、建置 Release 版本並執行，最後把 CSV 和圖打包成 `results/exps-*.tar.gz`。多張 GPU 時用 `RANGER_GPU_INDEX=N` 選卡，整批量測使用同一張。要連同 hybrid 和 node-level 一起跑，用 `./run_all_exps.sh`，見 [README](README.md)。
+
+下文的單項指令直接呼叫 `run_team_experiments.sh`，需先啟用環境並設定 GPU 與架構：
 
 ```bash
-export CUDA_DEVICE_ORDER=PCI_BUS_ID
-export CUDA_VISIBLE_DEVICES=0
-arch=75
-```
+conda activate pp-all
+export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0
+arch=$(nvidia-smi -i 0 --query-gpu=compute_cap --format=csv,noheader | tr -d .)
 
-啟動腳本會建置所需的 Release 版本，並在缺少資料時下載完整 Covertype（581,012 筆、54 個特徵、7 類）。第一次下載和安裝 Conda 環境需要網路。如果 CudaTree 環境已裝在別處，設定 `PP_CUDATREE_PYTHON` 為該環境的 Python 絕對路徑。
-
-自訂的 CudaTree Python 環境需要能載入 PPfinal 編出的 C++ 函式庫。若看到 `GLIBCXX` 版本錯誤，請更新該環境的 `libstdcxx-ng`，使它支援編譯器要求的版本。
-
-## 執行
-
-```bash
-# 先驗證所有入口與 GPU 工作路徑
-bash experiments/data_level/run_team_experiments.sh smoke "$arch" results/data_level/team-smoke
-
-# 正式跑實驗 1、1-2、2、3
 bash experiments/data_level/run_team_experiments.sh all "$arch" results/data_level/team-covertype
 ```
 
-`smoke` 用完整資料。實驗 1、1-2、2 每組只訓練一棵樹並檢查 300k、500k 兩個門檻，實驗 3 用一棵樹量測樣本數大於 5k 的 DFS 節點。
+`smoke` 用完整資料。實驗 1、1-2、2 每組只訓練一棵樹並檢查 300k、500k 兩個門檻，實驗 3 用一棵樹量測樣本數大於 5k 的 DFS 節點。`./run_all_exps.sh data smoke` 另外用 5k 和 50k 兩種大小跑一次人工指定節點的實驗 3。
 
 實驗 1、1-2、2 的 smoke 已在 RTX 2080 Ti 上驗證 12 筆比較資料和 5 張圖。
 
@@ -137,7 +125,7 @@ bash experiments/data_level/run_team_experiments.sh ablation-real "$arch" result
 
 ## 回傳與發布結果
 
-組員跑完後，回傳 `threshold/` 的五張 PNG、`comparison.csv`、`manifest.json`，以及 `ablation-fixed-nodes/` 的 `speedup.png`、`latency.png`、`comparison.csv`、`nodes.csv`、`manifest.json`。
+`./run_all_exps.sh` 跑完後，回傳它產生的 `results/exps-full-*.tar.gz` 即可（用單項指令跑的，執行 `./run_all_exps.sh collect` 打包）。內容包含 `threshold/` 的五張 PNG、`comparison.csv`、`manifest.json`，以及 `ablation-fixed-nodes/` 的 `speedup.png`、`latency.png`、`comparison.csv`、`nodes.csv`、`manifest.json`。
 
 更新 GitHub 上的圖集時，將選定的 PNG 放到 `experiments/data_level/figures/`，對應的 CSV 和 `manifest.json` 放到 `experiments/data_level/summaries/`。核對圖表和數據來自同一輪，並在同一筆 commit 更新它們、[圖集 README](experiments/data_level/README.md) 和 [圖片索引](experiments/data_level/summaries/image-inventory.md)／[JSON 索引](experiments/data_level/summaries/image-inventory.json)。如果只有重跑本機腳本，GitHub 圖集會繼續顯示上次發布的結果。
 

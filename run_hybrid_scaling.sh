@@ -26,7 +26,7 @@ if [[ $mode == smoke ]]; then
 fi
 mkdir -p "$out"
 full_csv=$root/data/table1/covertype/rows_581012.csv
-[[ -f $full_csv ]] || python "$root/data_prepare/prepare_benchmark_datasets.py" --datasets covertype --sizes 0
+prepare_table1 "$root" covertype
 data_build=$root/build/data-level-team/sm$arch/ranger-optimized  # same directory and options as run_team_experiments.sh
 { (cd "$root/cpp_version/data_level" && cmake --preset pp -B "$data_build" "-DCMAKE_CUDA_ARCHITECTURES=$arch" \
      -DPP_CUDA_SERIAL_FOUR_OPT=ON -DPP_CUDA_SERIAL_GPU_RANKS=ON)

@@ -1,5 +1,7 @@
 # Node-level 隨機森林實驗
 
+> 在 `main` 上只需建立 `pp-all` 環境，再執行 `./run_all_exps.sh node`，環境、資料和 GPU 都會自動處理，也會畫圖（見 [README](../../README.md)）。以下是在 `node-level` branch 單獨執行的步驟，結果的說明兩者通用。
+
 `./run_node_level_exps.sh` 會自動檢查環境、產生資料、編譯、跑實驗，並把結果整理成 CSV（不畫圖）。不需要任何參數，但**實驗前要先固定使用哪一張 GPU**（步驟 4）。
 
 ## 要準備什麼
